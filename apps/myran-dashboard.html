@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAQ OS — Myran Dashboard</title>
+<link rel="stylesheet" href="../css/maq-os.css">
+<style>
+  .back-link { color: var(--muted); font-size: 11px; text-decoration: none; letter-spacing: 2px; }
+  .back-link:hover { color: var(--accent); }
+  .price-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; }
+  .price-table th { background: var(--surface2); color: var(--accent); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  .price-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; font-size: 12px; color: var(--muted); }
+  .price-table tr:hover td { background: var(--surface2); }
+  .price-table .pkr { color: var(--accent); font-weight: 500; }
+  .price-table .trial-tag { display: inline-block; background: rgba(123,159,212,0.15); color: var(--blue); font-size: 10px; padding: 2px 8px; letter-spacing: 1px; border: 1px solid rgba(123,159,212,0.3); margin-left: 6px; }
+  .strategy-note { border-left: 3px solid var(--accent); padding: 12px 16px; margin-bottom: 12px; background: rgba(201,168,76,0.05); color: var(--muted); font-size: 12px; line-height: 1.7; }
+  .strategy-note strong { color: var(--accent); }
+  .compare-table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  .compare-table th { background: var(--surface2); color: var(--accent); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 12px 16px; text-align: center; border: 1px solid var(--border); }
+  .compare-table th:first-child { text-align: left; }
+  .compare-table td { padding: 10px 16px; border: 1px solid var(--border); font-size: 12px; color: var(--muted); text-align: center; }
+  .compare-table td:first-child { text-align: left; color: var(--text); }
+  .compare-table .yes { color: var(--green); }
+  .compare-table .no { color: var(--danger); }
+  .compare-table .highlight-col { background: rgba(201,168,76,0.05); }
+  .compare-table tr:hover td { background: var(--surface2); }
+  .timeline { position: relative; padding-left: 30px; }
+  .timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  .timeline-item { position: relative; margin-bottom: 24px; }
+  .timeline-dot { position: absolute; left: -26px; top: 4px; width: 10px; height: 10px; background: var(--accent); transform: rotate(45deg); }
+  .timeline-dot.trial { background: var(--blue); }
+  .timeline-dot.green { background: var(--green); }
+  .timeline-time { color: var(--muted); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+  .timeline-event { color: var(--text); font-size: 13px; margin-bottom: 4px; }
+  .timeline-note { color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .milestone-row { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .milestone-num { font-family: var(--display); font-size: 32px; color: var(--accent); width: 50px; flex-shrink: 0; letter-spacing: 2px; }
+  .milestone-bar-bg { flex: 1; height: 4px; background: var(--border); }
+  .milestone-bar { height: 4px; background: var(--accent); }
+  .milestone-label { font-size: 12px; line-height: 1.5; flex: 2; }
+  .milestone-label strong { color: var(--text); display: block; }
+  .milestone-label span { color: var(--muted); }
+  .milestone-pkr { color: var(--accent); font-family: var(--display); font-size: 20px; letter-spacing: 1px; width: 140px; text-align: right; flex-shrink: 0; }
+  .calc-box { background: var(--surface2); border: 1px solid var(--border); padding: 24px; }
+  .calc-result { padding: 20px; background: var(--bg); border: 1px solid var(--accent); }
+  .calc-result-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .calc-result-value { font-family: var(--display); font-size: 48px; letter-spacing: 3px; color: var(--accent); }
+  .calc-breakdown { margin-top: 12px; }
+  .calc-breakdown-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .calc-breakdown-row span:last-child { color: var(--accent); }
+  .note-gold { color: var(--accent); font-size: 11px; margin-top: 6px; }
+  .note-blue { color: var(--blue); font-size: 11px; margin-top: 6px; }
+  .objection-card { background: var(--surface); border: 1px solid var(--border); margin-bottom: 8px; overflow: hidden; }
+  .obj-trigger { padding: 14px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: var(--transition); }
+  .obj-trigger:hover { background: var(--surface2); }
+  .obj-trigger .obj-question { color: var(--text); font-size: 13px; }
+  .obj-trigger .obj-arrow { color: var(--accent); transition: var(--transition); }
+  .obj-body { display: none; padding: 0 18px 14px; animation: fadeUp 0.2s ease; }
+  .objection-card.open .obj-body { display: block; }
+  .objection-card.open .obj-arrow { transform: rotate(90deg); }
+  .obj-response { color: var(--muted); font-size: 12px; line-height: 1.8; }
+  .persona-tab { display: inline-block; padding: 10px 18px; cursor: pointer; color: var(--muted); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; border: 1px solid var(--border); margin-right: 6px; margin-bottom: 6px; transition: var(--transition); }
+  .persona-tab.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+  .persona-detail { display: none; }
+  .persona-detail.active { display: block; animation: fadeUp 0.3s ease; }
+  .script-card { background: var(--surface2); border: 1px solid var(--border); padding: 14px 18px; margin-bottom: 8px; cursor: pointer; transition: var(--transition); }
+  .script-card:hover { border-color: var(--accent); }
+  .script-card .sc-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .script-card .sc-text { font-size: 12px; color: var(--text2); line-height: 1.7; }
+
+  /* INVOICE BUILDER */
+  .invoice-builder { display: grid; grid-template-columns: 400px 1fr; gap: 24px; align-items: start; }
+  .invoice-form { background: var(--surface2); border: 1px solid var(--border); padding: 24px; }
+  .invoice-form label { display: block; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; margin-top: 14px; }
+  .invoice-form label:first-of-type { margin-top: 0; }
+  .line-item-row { display: grid; grid-template-columns: 2fr 90px 60px 100px 28px; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .line-item-row input, .line-item-row select { margin: 0; padding: 7px 8px; font-size: 11px; }
+  .line-item-header { display: grid; grid-template-columns: 2fr 90px 60px 100px 28px; gap: 6px; margin-bottom: 6px; }
+  .line-item-header span { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); padding-left: 8px; }
+  .rm-btn { background: none; border: 1px solid var(--danger); color: var(--danger); cursor: pointer; font-size: 16px; height: 32px; width: 28px; display: flex; align-items: center; justify-content: center; transition: background 0.2s; flex-shrink: 0; font-family: var(--mono); }
+  .rm-btn:hover { background: rgba(224,90,90,0.15); }
+  .add-line-btn { background: none; border: 1px dashed var(--border); color: var(--muted); cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 8px; width: 100%; margin-top: 8px; transition: all 0.2s; }
+  .add-line-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .gen-btn { background: var(--accent); border: none; color: var(--bg); cursor: pointer; font-family: var(--display); font-size: 18px; letter-spacing: 3px; padding: 14px; width: 100%; margin-top: 16px; transition: opacity 0.2s; }
+  .gen-btn:hover { opacity: 0.85; }
+  .print-btn { background: none; border: 1px solid var(--green); color: var(--green); cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 9px; width: 100%; margin-top: 8px; transition: all 0.2s; }
+  .print-btn:hover { background: rgba(107,186,138,0.1); }
+
+  /* WHITE INVOICE PREVIEW */
+  .invoice-preview-wrap { position: relative; }
+  #invoice-preview { background: #fff; color: #111; font-family: 'DM Mono', monospace; padding: 44px; min-height: 600px; box-shadow: 0 4px 40px rgba(0,0,0,0.5); }
+  .screenshot-hint { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-top: 10px; text-align: center; }
+  .inv-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+  .inv-logo { font-family: 'Bebas Neue', cursive; font-size: 40px; letter-spacing: 8px; color: #111; line-height: 1; }
+  .inv-logo-sub { font-size: 9px; letter-spacing: 4px; text-transform: uppercase; color: #999; margin-top: 3px; }
+  .inv-meta { text-align: right; font-size: 11px; color: #666; line-height: 1.9; }
+  .inv-meta strong { color: #111; font-size: 14px; display: block; margin-bottom: 4px; }
+  .inv-divider { border: none; border-top: 2px solid #111; margin: 0 0 20px; }
+  .inv-divider-light { border: none; border-top: 1px solid #e5e5e5; margin: 14px 0; }
+  .inv-type-bar { display: inline-block; font-family: 'Bebas Neue', cursive; font-size: 11px; letter-spacing: 4px; background: #111; color: #fff; padding: 4px 14px; margin-bottom: 20px; }
+  .inv-type-bar.trial { background: #7b9fd4; }
+  .inv-to { margin-bottom: 24px; }
+  .inv-to-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: #999; margin-bottom: 3px; }
+  .inv-to-name { font-size: 17px; font-weight: 700; color: #111; letter-spacing: 0.5px; }
+  .inv-to-detail { font-size: 11px; color: #777; margin-top: 2px; }
+  .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  .inv-table th { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #999; padding: 8px 10px; text-align: left; border-bottom: 1px solid #ddd; }
+  .inv-table th:not(:first-child) { text-align: right; }
+  .inv-table td { padding: 11px 10px; font-size: 12px; color: #444; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+  .inv-table td:not(:first-child) { text-align: right; }
+  .inv-table td:last-child { font-weight: 600; color: #111; }
+  .item-type-tag { font-size: 9px; color: #aaa; letter-spacing: 1px; text-transform: uppercase; display: block; margin-top: 2px; }
+  .inv-totals { margin-left: auto; width: 240px; margin-top: 8px; }
+  .inv-total-row { display: flex; justify-content: space-between; font-size: 12px; color: #666; padding: 4px 0; }
+  .inv-total-final { display: flex; justify-content: space-between; font-size: 17px; color: #111; font-weight: 700; padding: 10px 0 0; border-top: 2px solid #111; margin-top: 8px; }
+  .inv-footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #e5e5e5; display: flex; justify-content: space-between; align-items: flex-end; }
+  .inv-footer-note { font-size: 10px; color: #888; line-height: 1.9; max-width: 62%; }
+  .inv-footer-note strong { color: #333; }
+  .inv-stamp { font-family: 'Bebas Neue', cursive; font-size: 24px; letter-spacing: 5px; color: #c9a84c; text-align: right; }
+  .inv-stamp-sub { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #bbb; text-align: right; margin-top: 2px; }
+
+  @media (max-width: 900px) { .invoice-builder { grid-template-columns: 1fr; } }
+  @media print {
+    body { background: white !important; }
+    .os-header, .os-nav, .invoice-form, .screenshot-hint, .print-btn { display: none !important; }
+    .os-main { padding: 0 !important; }
+    #tab-invoice { display: block !important; }
+    .tab-pane:not(#tab-invoice) { display: none !important; }
+    .invoice-builder { grid-template-columns: 1fr !important; }
+    #invoice-preview { box-shadow: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="os-header">
+  <a class="os-logo" href="../index.html">MAQ OS <span class="os-ver">MYRAN DASHBOARD</span></a>
+  <a href="../index.html" class="back-link">← COMMAND CENTER</a>
+</div>
+
+<div class="os-nav">
+  <div class="os-nav-inner">
+    <span class="nav-group-label green">CLIENT</span>
+    <button class="nav-tab green-tab" onclick="MAQOS.switchTab('invoice',this)">Invoice / Quote</button>
+    <button class="nav-tab green-tab" onclick="MAQOS.switchTab('pricing',this)">Pricing Ref</button>
+    <div class="nav-sep"></div>
+    <span class="nav-group-label gold">MYRAN</span>
+    <button class="nav-tab active" onclick="MAQOS.switchTab('calculator',this)">Calculator</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('models',this)">Business Models</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('million',this)">₨1M Goal</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('personas',this)">Personas</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('objections',this)">Objections</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('positioning',this)">Positioning</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('advisory',this)">Advisory Sales</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('scripts',this)">Scripts</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('workflow',this)">Workflow</button>
+  </div>
+</div>
+
+<div class="os-main">
+
+<!-- ═══ INVOICE BUILDER ═══ -->
+<div class="tab-pane" id="tab-invoice">
+  <div class="section-title green">INVOICE / QUOTE BUILDER</div>
+  <div class="section-sub">Build a client-ready quote — screenshot or print to share</div>
+  <div class="invoice-builder">
+    <div class="invoice-form">
+      <div class="card-label" style="margin-bottom:16px;">— Client Details</div>
+      <label>Client / Brand Name</label>
+      <input type="text" id="inv-client" placeholder="e.g. Nova Studio" oninput="renderInvoice()">
+      <label>Contact Name (optional)</label>
+      <input type="text" id="inv-contact" placeholder="e.g. Sara Ahmed" oninput="renderInvoice()">
+      <label>Invoice / Quote No.</label>
+      <input type="text" id="inv-number" oninput="renderInvoice()">
+      <label>Date</label>
+      <input type="text" id="inv-date" oninput="renderInvoice()">
+      <label>Project Type</label>
+      <select id="inv-type" onchange="renderInvoice()">
+        <option value="trial">Trial Shoot</option>
+        <option value="actual" selected>Project Quote</option>
+      </select>
+      <label>Currency</label>
+      <select id="inv-currency" onchange="renderInvoice()">
+        <option value="PKR">PKR (₨)</option>
+        <option value="USD">USD ($)</option>
+      </select>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+        <div class="card-label" style="margin-bottom:10px;">— Line Items</div>
+        <div class="line-item-header">
+          <span>Description</span><span>Type</span><span>Qty</span><span>Unit Price</span><span></span>
+        </div>
+        <div id="line-items"></div>
+        <button class="add-line-btn" onclick="addLineItem()">+ Add Line Item</button>
+      </div>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+        <div class="card-label" style="margin-bottom:10px;">— Totals &amp; Terms</div>
+        <label>Discount %</label>
+        <input type="number" id="inv-discount" value="0" min="0" max="100" oninput="renderInvoice()">
+        <label>Tax % (if applicable)</label>
+        <input type="number" id="inv-tax" value="0" min="0" max="30" oninput="renderInvoice()">
+        <label>Delivery Timeline</label>
+        <input type="text" id="inv-delivery" placeholder="e.g. 7–10 business days" oninput="renderInvoice()">
+        <label>Payment Terms</label>
+        <select id="inv-terms" onchange="renderInvoice()">
+          <option value="100% upfront before work begins">100% Upfront (Trial)</option>
+          <option value="50% upfront · 50% on final delivery" selected>50/50 (Campaign)</option>
+          <option value="Monthly in advance">Monthly Advance (Retainer)</option>
+          <option value="Due within 7 days of invoice">Due in 7 Days</option>
+        </select>
+        <label>Notes (optional)</label>
+        <input type="text" id="inv-notes" placeholder="e.g. 2 revision rounds included." oninput="renderInvoice()">
+      </div>
+
+      <button class="gen-btn" onclick="window.print()">PRINT / SAVE AS PDF</button>
+      <button class="print-btn" onclick="alert('To screenshot:\n\n• Windows: Win + Shift + S → select the white invoice area\n• Mac: Cmd + Shift + 4 → drag to select\n• Or use: Print → Save as PDF for a clean export')">HOW TO SCREENSHOT</button>
+    </div>
+
+    <div class="invoice-preview-wrap">
+      <div id="invoice-preview"></div>
+      <p class="screenshot-hint">↑ Screenshot this white area to share with client | Or use Print → Save as PDF</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PERSONAS ═══ -->
+<div class="tab-pane" id="tab-personas">
+  <div class="section-title">TARGET PERSONAS</div>
+  <div class="section-sub">Know who you're talking to — adjust tone accordingly</div>
+  <div style="margin-bottom:18px;">
+    <span class="persona-tab active" onclick="showPersona('founder',this)">Brand Founder</span>
+    <span class="persona-tab" onclick="showPersona('cd',this)">Creative Director</span>
+    <span class="persona-tab" onclick="showPersona('marketing',this)">Marketing Director</span>
+    <span class="persona-tab" onclick="showPersona('agency',this)">Agency (White-Label)</span>
+  </div>
+  <div class="persona-detail active" id="persona-founder">
+    <div class="grid-2">
+      <div class="card"><div class="card-label">Profile</div><div class="card-desc" style="line-height:2;">
+        <strong style="color:var(--text)">Brand Founder</strong><br>
+        DTC fashion brand, $500K–$10M revenue, 5-100 employees<br>
+        Can't afford $20K photoshoots consistently<br>
+        Wants faster product launches, more content, less budget stress<br>
+        Sustainable fashion, streetwear, or luxury positioning
+      </div></div>
+      <div class="card"><div class="card-label">Pain Points</div>
+        <div class="info-box" style="border:none;padding:0;background:none;">
+          <ul><li>Photoshoots cost $15-20K+ per campaign</li><li>4-8 weeks from concept to final assets</li><li>Can't test enough creative variations</li><li>Seasonal deadlines create production bottleneck</li><li>Need consistent visual identity across channels</li></ul>
+        </div>
+      </div>
+    </div>
+    <div class="note-box"><strong>Opening Hook:</strong> "Your campaign visuals are strong but I noticed your content volume drops between launches — that's where most DTC brands lose momentum. We help brands like yours produce 5x more campaign-ready content without scaling production costs."</div>
+  </div>
+  <div class="persona-detail" id="persona-cd">
+    <div class="grid-2">
+      <div class="card"><div class="card-label">Profile</div><div class="card-desc" style="line-height:2;">
+        <strong style="color:var(--text)">Creative Director</strong><br>
+        In-house or agency-side, manages visual identity<br>
+        Needs consistency across campaigns + more content, same budget<br>
+        Quality-obsessed, skeptical of AI, values craft
+      </div></div>
+      <div class="card"><div class="card-label">How to Talk to Them</div><div class="card-desc" style="line-height:2;">
+        Lead with craft, not cost savings<br>
+        Show process, not just outputs<br>
+        Speak their language: art direction, mood, style<br>
+        Offer to work under their creative direction
+      </div></div>
+    </div>
+    <div class="note-box"><strong>Opening Hook:</strong> "I was looking at your brand's visual system — the consistency is impressive. We work with CDs to extend that same level of quality across more SKUs without multiplying shoot days. Happy to show how the process works."</div>
+  </div>
+  <div class="persona-detail" id="persona-marketing">
+    <div class="grid-2">
+      <div class="card"><div class="card-label">Profile</div><div class="card-desc" style="line-height:2;">
+        <strong style="color:var(--text)">Marketing Director (DTC)</strong><br>
+        Performance-focused, needs ad creative at scale<br>
+        High CAC problem, needs more creative variations to test<br>
+        Cares about speed, cost per asset, ROAS impact
+      </div></div>
+      <div class="card"><div class="card-label">Talk Track</div><div class="card-desc" style="line-height:2;">
+        Lead with output volume and speed<br>
+        Frame as creative testing infrastructure<br>
+        Show ROI: more variants = lower CAC<br>
+        Monthly retainer = predictable cost
+      </div></div>
+    </div>
+    <div class="note-box"><strong>Opening Hook:</strong> "Most DTC brands spend 80% of creative budget on 20% of their SKUs. We help marketing teams produce ad creative for every product without the shoot bottleneck — so you can test more and waste less."</div>
+  </div>
+  <div class="persona-detail" id="persona-agency">
+    <div class="grid-2">
+      <div class="card"><div class="card-label">Profile</div><div class="card-desc" style="line-height:2;">
+        <strong style="color:var(--text)">Creative Agency (White-Label)</strong><br>
+        Needs overflow creative capacity<br>
+        Doesn't want clients to know the source<br>
+        Wants consistent quality under their brand
+      </div></div>
+      <div class="card"><div class="card-label">Talk Track</div><div class="card-desc" style="line-height:2;">
+        Present as production partner, not vendor<br>
+        Emphasize white-label capability<br>
+        NDA-ready, brand-consistent<br>
+        Monthly retainer for predictable capacity
+      </div></div>
+    </div>
+    <div class="note-box"><strong>Opening Hook:</strong> "We work as the production backbone for agencies who need to scale creative output without scaling headcount. Fully white-label — your clients never know. Want to see how it works?"</div>
+  </div>
+</div>
+
+<!-- ═══ OBJECTIONS ═══ -->
+<div class="tab-pane" id="tab-objections">
+  <div class="section-title">OBJECTION SCRIPTS</div>
+  <div class="section-sub">They say ← You say → The point</div>
+  <div id="objections-list">
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"How much does it cost?"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "Starts around $2,500 for a focused campaign, but it depends on scope. What's the campaign for and what's your timeline? I'll put together something that fits."<br><br><strong style="color:var(--muted)">The point:</strong> Never quote blind. Anchor high. Get scope first.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"That's too expensive"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "I hear you. What's your typical budget for campaign production? I'd rather tailor the scope to what makes sense than compromise quality."<br><br><strong style="color:var(--muted)">The point:</strong> Don't discount. Offer a smaller scope instead.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"AI images look fake / not realistic"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "We're AI-native creatives, not AI users. There's art direction, refinement, and brand alignment in every asset. Want to see some work?"<br><br><strong style="color:var(--muted)">The point:</strong> Shift from tool to craft. Show, don't argue.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"We've tried AI tools before"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "Tools give outputs. We give campaign-ready assets with creative direction. The difference is like Canva vs a design agency."<br><br><strong style="color:var(--muted)">The point:</strong> Establish the service layer above the tool layer.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"Can you match our aesthetic?"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "That's exactly why we start with a creative brief. We'll send 3-5 style samples in 48 hours before you commit to anything."<br><br><strong style="color:var(--muted)">The point:</strong> Lower risk. Remove commitment fear.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"We need it in 2 weeks"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "Comfortable. Traditional shoots take 4-8 weeks. 2 weeks gives us solid iteration time."<br><br><strong style="color:var(--muted)">The point:</strong> Speed is your advantage. Never panic. Reassure.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"Not right now / Maybe later"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "Totally understand. Mind if I check back in [month/quarter]? When's your next campaign?"<br><br><strong style="color:var(--muted)">The point:</strong> Keep the door open. Never beg. Plant the seed.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"We have an in-house team"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "Great. We work as overflow when teams get maxed out — especially during seasonal launches or multi-SKU campaigns."<br><br><strong style="color:var(--muted)">The point:</strong> Partner positioning. Complement, don't compete.</div></div></div>
+    <div class="objection-card" onclick="this.classList.toggle('open')"><div class="obj-trigger"><span class="obj-question">"Send me more info / your deck"</span><span class="obj-arrow">→</span></div><div class="obj-body"><div class="obj-response"><strong style="color:var(--accent)">Response:</strong> "Quick question first — what campaign type and timeline? Want to send you the most relevant examples instead of a generic deck."<br><br><strong style="color:var(--muted)">The point:</strong> Don't send a generic deck. Personalize. Stay in conversation.</div></div></div>
+  </div>
+</div>
+
+<!-- ═══ SCRIPTS ═══ -->
+<div class="tab-pane" id="tab-scripts">
+  <div class="section-title">SALES SCRIPTS</div>
+  <div class="section-sub">Ready-to-use DM and email templates</div>
+  <div class="script-card" onclick="MAQOS.copy(this.querySelector('.sc-text').innerText)"><div class="sc-label">COLD DM — INSTAGRAM</div><div class="sc-text">Hey [name] — been following [brand] for a bit. Love the direction with [specific collection/campaign]. Quick thought: most brands at your stage are spending 2-3x more than needed on campaign visuals. We help fashion brands produce campaign-ready content using AI-native creative direction — same quality, fraction of the cost and time. Worth a quick chat?</div></div>
+  <div class="script-card" onclick="MAQOS.copy(this.querySelector('.sc-text').innerText)"><div class="sc-label">COLD DM — LINKEDIN</div><div class="sc-text">Hi [name], I noticed [brand] recently launched [collection] — the visual identity is sharp. I run Myran, an AI-native creative studio for fashion brands. We produce campaign-ready visuals in 7-14 days vs the typical 4-8 weeks, at 60-80% lower cost — without compromising on art direction. Would love to share some relevant work. Open to a quick conversation?</div></div>
+  <div class="script-card" onclick="MAQOS.copy(this.querySelector('.sc-text').innerText)"><div class="sc-label">FOLLOW-UP — AFTER NO REPLY (3 DAYS)</div><div class="sc-text">Hey [name] — just circling back. No pressure at all. If it helps, I can send 2-3 sample visuals in your brand's style within 48 hours — no commitment. Would that be useful?</div></div>
+  <div class="script-card" onclick="MAQOS.copy(this.querySelector('.sc-text').innerText)"><div class="sc-label">FOLLOW-UP — VALUE ADD</div><div class="sc-text">Hey [name] — saw your latest drop. One thought: the hero shots are clean, but you could get 3-4x more ad creative variations from the same concept. That's exactly what our AI-native process enables. Happy to show you what that would look like for [brand]. No strings.</div></div>
+  <div class="script-card" onclick="MAQOS.copy(this.querySelector('.sc-text').innerText)"><div class="sc-label">POST-CALL — PROPOSAL INTRO</div><div class="sc-text">Hey [name], great talking earlier. As discussed, here's a quick summary:\n\n• Scope: [X garments, Y stills, Z videos]\n• Timeline: [X days from brief]\n• Investment: [price]\n• Process: Brief → Style samples (48h) → Full production → 2 revision rounds → Final delivery\n\nI'll have the formal proposal over by [date]. Any questions in the meantime?</div></div>
+  <div class="note-box" style="margin-top:14px;"><strong>Click any script to copy it.</strong> Then personalize before sending.</div>
+</div>
+
+<!-- ═══ DEAL CALCULATOR ═══ -->
+<div class="tab-pane active" id="tab-calculator">
+  <div class="section-title">DEAL CALCULATOR</div>
+  <div class="section-sub">Build a quote on the fly — dynamic timeline based on garment count</div>
+  <div class="grid-2">
+    <div class="calc-box">
+      <div class="card-label">Configure Your Quote</div>
+      <div class="slider-row"><div class="slider-label"><span>Garments</span><span id="dc-g-lbl">5</span></div><input type="range" min="1" max="50" value="5" id="dc-g" oninput="calcDeal()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Stills / Garment</span><span id="dc-s-lbl">3</span></div><input type="range" min="1" max="10" value="3" id="dc-s" oninput="calcDeal()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Videos / Garment</span><span id="dc-v-lbl">1</span></div><input type="range" min="0" max="4" value="1" id="dc-v" oninput="calcDeal()"></div>
+      <label>Market</label><select id="dc-market" onchange="calcDeal()"><option value="pk">Pakistan (PKR)</option><option value="usd">International (USD)</option></select>
+      <label>Project Type</label><select id="dc-type" onchange="calcDeal()"><option value="trial">Trial</option><option value="actual" selected>Actual</option></select>
+    </div>
+    <div>
+      <div class="calc-result" id="dc-result"></div>
+      <div class="strategy-note" style="margin-top:16px;"><strong>Tip:</strong> For trial shoots, never go below ₨20,000/garment. The price validates quality expectation.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PRICING REFERENCE ═══ -->
+<div class="tab-pane" id="tab-pricing">
+  <div class="section-title green">PRICING REFERENCE</div>
+  <div class="section-sub">All models — PKR &amp; USD — Trial vs. Actual</div>
+
+  <div class="card-label" style="margin-bottom:12px;">— Per Garment Pricing</div>
+  <table class="price-table"><thead><tr><th>Package</th><th>Deliverables</th><th>Trial Price</th><th>Actual Price</th><th>Notes</th></tr></thead><tbody>
+    <tr><td><strong>Starter</strong></td><td>3 still images</td><td class="pkr">₨ 20,000 <span class="trial-tag">TRIAL</span></td><td class="pkr">₨ 27,000</td><td>Product only, 1 background</td></tr>
+    <tr><td><strong>Standard ⭐</strong></td><td>3 stills + 1 video</td><td class="pkr">₨ 25,000 <span class="trial-tag">TRIAL</span></td><td class="pkr">₨ 33,000</td><td>Anchor offering — best value</td></tr>
+    <tr><td><strong>Enhanced</strong></td><td>5 stills + 1 video</td><td class="pkr">₨ 35,000 <span class="trial-tag">TRIAL</span></td><td class="pkr">₨ 46,000</td><td>Multiple backgrounds/moods</td></tr>
+    <tr><td><strong>Premium</strong></td><td>8 stills + 2 videos</td><td class="pkr">₨ 55,000 <span class="trial-tag">TRIAL</span></td><td class="pkr">₨ 72,000</td><td>Full editorial per garment</td></tr>
+  </tbody></table>
+
+  <div class="card-label" style="margin-bottom:12px;">— Per Shot (À la Carte)</div>
+  <table class="price-table"><thead><tr><th>Asset Type</th><th>Trial Rate</th><th>Actual Rate</th><th>Notes</th></tr></thead><tbody>
+    <tr><td>Still Image — Basic</td><td class="pkr">₨ 5,000</td><td class="pkr">₨ 7,000</td><td>1 garment, 1 look, 1 BG</td></tr>
+    <tr><td>Still Image — Editorial</td><td class="pkr">₨ 7,500</td><td class="pkr">₨ 10,000</td><td>Styled scene, model, mood</td></tr>
+    <tr><td>Short Video (15–30s)</td><td class="pkr">₨ 10,000</td><td class="pkr">₨ 14,000</td><td>Product showcase reel</td></tr>
+    <tr><td>Long Video (60s+)</td><td class="pkr">₨ 18,000</td><td class="pkr">₨ 25,000</td><td>Campaign / editorial film</td></tr>
+    <tr><td>360° Product Spin</td><td class="pkr">₨ 12,000</td><td class="pkr">₨ 16,000</td><td>E-commerce product view</td></tr>
+  </tbody></table>
+
+  <div class="card-label" style="margin-bottom:12px;">— Per Campaign</div>
+  <table class="price-table"><thead><tr><th>Campaign Tier</th><th>Deliverables</th><th>Trial Price</th><th>Actual Price</th><th>Turnaround</th></tr></thead><tbody>
+    <tr><td><strong>Mini Campaign</strong></td><td>5 garments, 3 stills each</td><td class="pkr">₨ 90,000</td><td class="pkr">₨ 1,20,000</td><td>5–7 days</td></tr>
+    <tr><td><strong>Core Campaign ⭐</strong></td><td>10 garments, 3 stills + 1 vid each</td><td class="pkr">₨ 2,00,000</td><td class="pkr">₨ 2,70,000</td><td>7–10 days</td></tr>
+    <tr><td><strong>Full Collection</strong></td><td>20 garments, full editorial</td><td class="pkr">₨ 3,50,000</td><td class="pkr">₨ 4,60,000</td><td>10–14 days</td></tr>
+    <tr><td><strong>Launch Campaign</strong></td><td>30 garments + brand video + lookbook</td><td class="pkr">₨ 5,50,000</td><td class="pkr">₨ 7,00,000</td><td>14–18 days</td></tr>
+  </tbody></table>
+
+  <div class="card-label" style="margin-bottom:12px;">— Monthly Retainer Plans</div>
+  <table class="price-table"><thead><tr><th>Plan</th><th>Monthly Deliverables</th><th>Monthly Price</th><th>Per Garment Effective</th><th>Best For</th></tr></thead><tbody>
+    <tr><td><strong>Seed</strong></td><td>15 stills + 2 videos/mo</td><td class="pkr">₨ 80,000/mo</td><td class="pkr">~₨ 5,300</td><td>Small brands, testing</td></tr>
+    <tr><td><strong>Growth ⭐</strong></td><td>30 stills + 5 videos/mo</td><td class="pkr">₨ 1,50,000/mo</td><td class="pkr">~₨ 5,000</td><td>Active DTC brands</td></tr>
+    <tr><td><strong>Scale</strong></td><td>60 stills + 10 videos/mo</td><td class="pkr">₨ 2,50,000/mo</td><td class="pkr">~₨ 4,200</td><td>Streetwear, drops brands</td></tr>
+    <tr><td><strong>Studio Partner</strong></td><td>Unlimited* + priority</td><td class="pkr">₨ 4,00,000/mo</td><td class="pkr">Flat rate</td><td>Agencies, large brands</td></tr>
+  </tbody></table>
+  <p class="note-gold">* Retainer clients get priority queue, brand consistency docs, and monthly strategy call.</p>
+
+  <div class="card-label" style="margin:24px 0 12px;">— Collection Retainer (Seasonal)</div>
+  <table class="price-table"><thead><tr><th>Collection Size</th><th>Stills</th><th>Videos</th><th>Price</th><th>Saving vs Campaign</th></tr></thead><tbody>
+    <tr><td>Capsule (10 pieces)</td><td>30 stills</td><td>3 videos</td><td class="pkr">₨ 2,20,000</td><td style="color:var(--green)">~15% off</td></tr>
+    <tr><td>Mid-Season (20 pieces)</td><td>60 stills</td><td>6 videos</td><td class="pkr">₨ 3,80,000</td><td style="color:var(--green)">~18% off</td></tr>
+    <tr><td>Full Season (40 pieces)</td><td>120 stills</td><td>12 videos</td><td class="pkr">₨ 6,50,000</td><td style="color:var(--green)">~20% off</td></tr>
+  </tbody></table>
+
+  <div class="card-label" style="margin:24px 0 12px;">— International Pricing (USD)</div>
+  <table class="price-table"><thead><tr><th>Service</th><th>USD (Trial)</th><th>USD (Actual)</th><th>Notes</th></tr></thead><tbody>
+    <tr><td>Per Garment Standard (3 stills + 1 vid)</td><td class="pkr">$89</td><td class="pkr">$119</td><td>≈ at ₨280/$ rate</td></tr>
+    <tr><td>Core Campaign (10 garments)</td><td class="pkr">$750</td><td class="pkr">$999</td><td>10–14 day delivery</td></tr>
+    <tr><td>Full Collection (20 garments)</td><td class="pkr">$1,400</td><td class="pkr">$1,800</td><td>Includes lookbook</td></tr>
+    <tr><td>Monthly Retainer — Growth</td><td class="pkr">—</td><td class="pkr">$550/mo</td><td>30 stills + 5 videos</td></tr>
+    <tr><td>Campaign Production</td><td class="pkr">$2,500</td><td class="pkr">$3,500–$15,000</td><td>Based on scope</td></tr>
+  </tbody></table>
+  <p class="note-blue">PKR rates based on ~₨280/$. Always quote international clients in USD.</p>
+</div>
+
+<!-- ═══ BUSINESS MODELS ═══ -->
+<div class="tab-pane" id="tab-models">
+  <div class="section-title">BUSINESS MODELS</div>
+  <div class="section-sub">All revenue structures — how and when to use each</div>
+  <div class="grid-3">
+    <div class="card"><div class="card-label">Model 01</div><div class="card-title">Per Garment</div><div class="card-value" style="color:var(--blue)">₨25K</div><div class="card-desc" style="margin-top:10px;">Best for: One-off clients, trials.<br><strong style="color:var(--text)">Pitch:</strong> "We charge per garment — 3 stills and a video."<br><strong style="color:var(--text)">Upsell:</strong> → Campaign → Retainer</div></div>
+    <div class="card"><div class="card-label">Model 02</div><div class="card-title">Per Shot (À la Carte)</div><div class="card-value" style="color:var(--blue)">₨5K–18K</div><div class="card-desc" style="margin-top:10px;">Best for: Add-ons mid-project.<br><strong style="color:var(--text)">Caution:</strong> Don't lead with this — causes scope creep.<br><strong style="color:var(--text)">Min charge:</strong> ₨15,000 regardless.</div></div>
+    <div class="card"><div class="card-label">Model 03</div><div class="card-title">Per Campaign</div><div class="card-value">₨1.2L–7L</div><div class="card-desc" style="margin-top:10px;">Best for: Seasonal launches, collection drops.<br><strong style="color:var(--text)">Pitch:</strong> "One fixed price covers your entire launch."<br>Client sees scope, not unit cost.</div></div>
+    <div class="card" style="border-color:var(--green);"><div class="card-label">Model 04</div><div class="card-title">Monthly Retainer</div><div class="card-value" style="color:var(--green)">₨80K–4L/mo</div><div class="card-desc" style="margin-top:10px;">Best for: Active brands with regular drops.<br><strong style="color:var(--text)">Pitch:</strong> "We become your ongoing visual partner."<br>Offer trial first → retainer if happy.</div></div>
+    <div class="card"><div class="card-label">Model 05</div><div class="card-title">Collection Retainer</div><div class="card-value">₨2.2L–6.5L</div><div class="card-desc" style="margin-top:10px;">Best for: Seasonal brands, fixed pricing.<br>50% upfront, 50% delivery.<br>Client locks in priority + pricing.</div></div>
+    <div class="card"><div class="card-label">Model 06</div><div class="card-title">White Label (Agency)</div><div class="card-value">Custom</div><div class="card-desc" style="margin-top:10px;">Best for: Agencies needing production.<br>20–30% discount for volume commitment.<br>NDA standard. No Myran branding.</div></div>
+  </div>
+</div>
+
+<!-- ═══ ₨1M GOAL ═══ -->
+<div class="tab-pane" id="tab-million">
+  <div class="section-title">₨ 1 MILLION / MONTH</div>
+  <div class="section-sub">What does it take — realistic roadmap</div>
+  <div class="grid-4">
+    <div class="card" style="border-color:var(--green);"><div class="card-label">Target</div><div class="card-value" style="color:var(--green)">₨1M</div><div class="card-desc">Per month, sustained</div></div>
+    <div class="card"><div class="card-label">Avg. Revenue / Client</div><div class="card-value">₨1.5L</div><div class="card-desc">Campaign or retainer</div></div>
+    <div class="card"><div class="card-label">Clients Needed</div><div class="card-value" style="color:var(--blue)">6–8</div><div class="card-desc">Active monthly clients</div></div>
+    <div class="card"><div class="card-label">Time Estimate</div><div class="card-value">6–12mo</div><div class="card-desc">From first client</div></div>
+  </div>
+  <div class="strategy-note"><strong>The Math:</strong> 3 retainer clients @ ₨2L/mo = ₨6L. 3 campaigns/month @ ₨1.3L avg = ₨3.9L. Total = <strong>₨9.9L ≈ ₨1M+</strong>. That's 6 active clients. Very achievable by month 8–10.</div>
+  <hr style="border:none;border-top:1px solid var(--border);margin:28px 0;">
+  <div class="grid-2">
+    <div>
+      <div class="card-label" style="margin-bottom:16px;">— Revenue Paths to ₨1M</div>
+      <div class="milestone-row"><div class="milestone-num">01</div><div class="milestone-label"><strong>10 Trial Projects</strong><span>₨25K/garment — avg 3 garments each</span></div><div class="milestone-bar-bg"><div class="milestone-bar" style="width:75%"></div></div><div class="milestone-pkr">₨7.5L</div></div>
+      <div class="milestone-row"><div class="milestone-num">02</div><div class="milestone-label"><strong>5 Core Campaigns</strong><span>₨2L avg each</span></div><div class="milestone-bar-bg"><div class="milestone-bar" style="width:100%"></div></div><div class="milestone-pkr">₨10L</div></div>
+      <div class="milestone-row"><div class="milestone-num">03</div><div class="milestone-label"><strong>4 Growth Retainers</strong><span>₨1.5L/mo each</span></div><div class="milestone-bar-bg"><div class="milestone-bar" style="width:60%"></div></div><div class="milestone-pkr">₨6L/mo</div></div>
+      <div class="milestone-row"><div class="milestone-num">04</div><div class="milestone-label"><strong>2 Scale Retainers + 3 Campaigns</strong><span>₨2.5L retainer + ₨1.2L campaign</span></div><div class="milestone-bar-bg"><div class="milestone-bar" style="width:86%"></div></div><div class="milestone-pkr">₨8.6L</div></div>
+      <div class="milestone-row"><div class="milestone-num">05</div><div class="milestone-label"><strong>Mixed: 3 Retainers + 4 Campaigns + 5 Jobs</strong><span>Diversified portfolio</span></div><div class="milestone-bar-bg"><div class="milestone-bar" style="width:100%"></div></div><div class="milestone-pkr">₨10.5L</div></div>
+    </div>
+    <div>
+      <div class="card-label" style="margin-bottom:16px;">— Growth Timeline</div>
+      <div class="timeline">
+        <div class="timeline-item"><div class="timeline-dot trial"></div><div class="timeline-time">Month 1–2</div><div class="timeline-event">First 3–5 Trial Projects</div><div class="timeline-note">₨25K–75K/project. Build portfolio. Monthly: ₨75K–₨2L</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">Month 3–4</div><div class="timeline-event">First Campaign Conversions</div><div class="timeline-note">1–2 trial clients upgrade. Referrals start. Monthly: ₨2L–₨3.5L</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">Month 5–6</div><div class="timeline-event">First Retainer Client</div><div class="timeline-note">1 Growth retainer (₨1.5L/mo) + 2 campaigns. Monthly: ₨4L–₨5L</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">Month 7–8</div><div class="timeline-event">2–3 Retainers Running</div><div class="timeline-note">Recurring base = ₨3L–₨6L. Monthly: ₨5L–₨8L</div></div>
+        <div class="timeline-item"><div class="timeline-dot green"></div><div class="timeline-time">Month 9–12</div><div class="timeline-event">₨1M+ Monthly Hit 🎯</div><div class="timeline-note">3–4 retainers + 3–4 campaigns = ₨10L+ consistently.</div></div>
+      </div>
+    </div>
+  </div>
+  <hr style="border:none;border-top:1px solid var(--border);margin:28px 0;">
+  <div class="card-label" style="margin-bottom:16px;">— Revenue Simulator</div>
+  <div class="grid-2">
+    <div class="calc-box">
+      <div class="slider-row"><div class="slider-label"><span>Active Retainer Clients</span><span id="lbl-r-ret" style="color:var(--green)">3</span></div><input type="range" min="0" max="10" value="3" id="sl-r-ret" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Avg Retainer Value (₨K)</span><span id="lbl-r-retval" style="color:var(--green)">150</span></div><input type="range" min="80" max="400" value="150" step="10" id="sl-r-retval" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Campaign Projects / Month</span><span id="lbl-r-camp">3</span></div><input type="range" min="0" max="10" value="3" id="sl-r-camp" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Avg Campaign Value (₨K)</span><span id="lbl-r-campval">130</span></div><input type="range" min="90" max="700" value="130" step="10" id="sl-r-campval" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Garment-only Jobs / Month</span><span id="lbl-r-garm">5</span></div><input type="range" min="0" max="20" value="5" id="sl-r-garm" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Avg Garment Job (₨K)</span><span id="lbl-r-garmval">33</span></div><input type="range" min="25" max="72" value="33" step="1" id="sl-r-garmval" oninput="updateRevSim()"></div>
+    </div>
+    <div>
+      <div class="calc-result"><div class="calc-result-label">Monthly Revenue</div><div class="calc-result-value" id="rev-total">₨ 10,15,000</div></div>
+      <div id="rev-breakdown" class="calc-breakdown" style="margin-top:12px;"></div>
+      <div id="rev-verdict" class="strategy-note" style="margin-top:16px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ POSITIONING ═══ -->
+<div class="tab-pane" id="tab-positioning">
+  <div class="section-title">POSITIONING</div>
+  <div class="section-sub">Who we are, what we stand for, how we compete</div>
+  <div class="grid-2">
+    <div class="card"><div class="card-label">Core Positioning</div><div class="card-desc" style="line-height:2;">AI-native Creative Agency & Production Studio for Fashion Brands<br>High-end fashion editorials using AI — no photoshoots, no studios, no delays<br>Campaign-ready visuals in 7–14 days instead of 4–8 weeks<br>60–80% lower cost without compromising creative direction</div></div>
+    <div class="card"><div class="card-label">Key Differentiators</div><div class="card-desc" style="line-height:2;">Fashion-native creative direction (not generic AI outputs)<br>End-to-end production studio — strategy → execution → delivery<br>AI-native workflows, not a traditional agency adapting<br>Rapid iteration and creative testing<br>Scalable visual systems for brand consistency</div></div>
+  </div>
+  <div class="card-label" style="margin:20px 0 12px;">— Us vs. Traditional Production</div>
+  <table class="compare-table"><thead><tr><th>Criteria</th><th class="highlight-col">MYRAN</th><th>Traditional Studio</th><th>Freelance</th><th>In-House</th></tr></thead><tbody>
+    <tr><td>Turnaround</td><td class="highlight-col yes">7–14 days</td><td class="no">4–8 weeks</td><td>2–4 weeks</td><td>Ongoing</td></tr>
+    <tr><td>Cost (10 garments)</td><td class="highlight-col yes">₨2.7L</td><td class="no">₨5–10L+</td><td>₨2–5L</td><td>High fixed</td></tr>
+    <tr><td>Iteration speed</td><td class="highlight-col yes">48 hours</td><td class="no">Reshoot needed</td><td class="no">Reshoot</td><td>Medium</td></tr>
+    <tr><td>Scale (100 garments)</td><td class="highlight-col yes">Same cost curve</td><td class="no">Linear increase</td><td class="no">Not feasible</td><td>Hire more</td></tr>
+    <tr><td>Geographic constraint</td><td class="highlight-col yes">None</td><td class="no">Location-dependent</td><td class="no">Location</td><td class="no">Office-bound</td></tr>
+    <tr><td>Brand consistency</td><td class="highlight-col yes">System-level</td><td>Good</td><td>Variable</td><td>Good</td></tr>
+  </tbody></table>
+</div>
+
+<!-- ═══ WORKFLOW ═══ -->
+<div class="tab-pane" id="tab-workflow">
+  <div class="section-title">WORKFLOW & OPS</div>
+  <div class="section-sub">Process, timelines, capacity, and client management</div>
+  <div class="grid-2">
+    <div>
+      <div class="card-label" style="margin-bottom:16px;">— Standard Project Flow</div>
+      <div class="timeline">
+        <div class="timeline-item"><div class="timeline-dot trial"></div><div class="timeline-time">Day 0</div><div class="timeline-event">Onboarding + Creative Brief</div><div class="timeline-note">Collect brand assets, moodboard, existing visuals. 50% invoice sent.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">Day 1–2</div><div class="timeline-event">Style Direction + Samples</div><div class="timeline-note">3–5 style samples presented for approval before full production.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">Day 3–6</div><div class="timeline-event">Full Production</div><div class="timeline-note">All stills and videos produced. Internal QC + brand consistency check.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">Day 7</div><div class="timeline-event">First Delivery + Review</div><div class="timeline-note">Full batch delivered. Client reviews. Revision requests collected.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">Day 8–10</div><div class="timeline-event">Revisions + Final Delivery</div><div class="timeline-note">Up to 2 rounds of revisions. Final assets delivered. 50% balance due.</div></div>
+        <div class="timeline-item"><div class="timeline-dot green"></div><div class="timeline-time">Day 10–14</div><div class="timeline-event">Wrap + Upsell Conversation</div><div class="timeline-note">Feedback collected. Introduce retainer or next campaign conversation.</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card-label" style="margin-bottom:16px;">— Capacity Planning</div>
+      <div class="calc-box">
+        <div class="slider-row"><div class="slider-label"><span>Active hours/day</span><span id="lbl-cap-hrs">6</span></div><input type="range" min="2" max="12" value="6" id="sl-cap-hrs" oninput="updateCapacity()"></div>
+        <div class="slider-row"><div class="slider-label"><span>Avg hours per garment</span><span id="lbl-cap-garm">2</span></div><input type="range" min="1" max="6" value="2" id="sl-cap-garm" oninput="updateCapacity()"></div>
+      </div>
+      <div class="calc-result" style="margin-top:16px;"><div class="calc-result-label">Garments / Day</div><div class="calc-result-value" id="cap-per-day" style="font-size:36px;">3</div></div>
+      <div id="cap-breakdown" class="calc-breakdown" style="margin-top:8px;"></div>
+    </div>
+  </div>
+  <hr style="border:none;border-top:1px solid var(--border);margin:28px 0;">
+  <div class="grid-3">
+    <div class="card"><div class="card-label">Payment Terms</div><div class="card-desc" style="line-height:2.2;"><span class="badge badge-blue">Trial</span> 100% upfront<br><span class="badge badge-gold">Campaign</span> 50/50<br><span class="badge badge-green">Retainer</span> Monthly in advance<br>Late fee: 10% after 7 days</div></div>
+    <div class="card"><div class="card-label">Revision Policy</div><div class="card-desc" style="line-height:2.2;">Trial: 1 round<br>Campaign: 2 rounds<br>Retainer: 2 rounds/batch<br>Extra: ₨5,000/round</div></div>
+    <div class="card"><div class="card-label">What We Need from Client</div><div class="card-desc" style="line-height:2.2;">Brand guidelines / moodboard<br>High-res garment photos<br>Reference images for aesthetic<br>Color palette & logo files</div></div>
+  </div>
+</div>
+
+<!-- ═══ ADVISORY FRAMEWORK ═══ -->
+<div class="tab-pane" id="tab-advisory">
+  <div class="section-title">ADVISORY SALES FRAMEWORK</div>
+  <div class="section-sub">From Win Without Pitching — the expert diagnoses and prescribes</div>
+  <div class="grid-2">
+    <div>
+      <div class="card"><div class="card-label">THE 4 CONVERSATIONS</div><div class="card-desc" style="line-height:2.2;">
+        <strong style="color:var(--accent)">1. Probative Conversation</strong><br>
+        Ask questions. Understand the real problem. Don't pitch.<br><br>
+        <strong style="color:var(--accent)">2. Qualifying Conversation</strong><br>
+        Is this a fit? Can they afford you? Is the timing right?<br><br>
+        <strong style="color:var(--accent)">3. Value Conversation</strong><br>
+        What's the impact of solving this problem? Frame the value before the price.<br><br>
+        <strong style="color:var(--accent)">4. Transition Conversation</strong><br>
+        Present the proposal. 3 options. Let them choose. Close.
+      </div></div>
+    </div>
+    <div>
+      <div class="card"><div class="card-label">3-OPTION PRICING</div><div class="card-desc" style="line-height:2.2;">
+        <strong style="color:var(--green)">Option A — The Full Vision</strong><br>
+        Everything they want + more. Premium price. Anchors high.<br><br>
+        <strong style="color:var(--accent)">Option B — The Sweet Spot</strong><br>
+        What they need. Fair price. This is where most close.<br><br>
+        <strong style="color:var(--muted)">Option C — The Entry Point</strong><br>
+        Minimum viable scope. Low price. Gets them in the door.<br><br>
+        <em style="color:var(--muted)">Never present one price. Always three.</em>
+      </div></div>
+      <div class="note-box" style="margin-top:14px;"><strong>Key principle:</strong> "The expert doesn't pursue the client. The expert is pursued." — If you're chasing, you've already lost positioning. Let the value speak.</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script src="../js/maq-os.js"></script>
+<script>
+function showPersona(id, el) {
+  document.querySelectorAll('.persona-detail').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.persona-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('persona-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+function calcDeal() {
+  const g=+document.getElementById('dc-g').value, s=+document.getElementById('dc-s').value, v=+document.getElementById('dc-v').value;
+  const type=document.getElementById('dc-type').value, market=document.getElementById('dc-market').value;
+  document.getElementById('dc-g-lbl').textContent=g;
+  document.getElementById('dc-s-lbl').textContent=s;
+  document.getElementById('dc-v-lbl').textContent=v;
+  const sr=type==='trial'?5000:7000, vr=type==='trial'?10000:14000;
+  const total=g*((s*sr)+(v*vr));
+  const isUSD=market==='usd';
+  const fmt=isUSD?'$'+Math.round(total/280).toLocaleString():MAQOS.formatCurrency(total,'PKR');
+  let timeline; if(g<=3)timeline='5-7 days';else if(g<=10)timeline='7-10 days';else if(g<=20)timeline='10-14 days';else timeline='14-18 days';
+  document.getElementById('dc-result').innerHTML=`
+    <div class="card-label">QUOTE ESTIMATE</div>
+    <div class="card-value" style="margin:12px 0;">${fmt}</div>
+    <div style="font-size:12px;color:var(--muted);line-height:2;">
+      ${g} garments × (${s} stills + ${v} video${v>1?'s':''})<br>
+      Total deliverables: <strong style="color:var(--text)">${g*s} stills + ${g*v} videos</strong><br>
+      Timeline: <strong style="color:var(--blue)">${timeline}</strong><br>
+      Type: <span class="badge badge-${type==='trial'?'blue':'gold'}">${type}</span><br><br>
+      <em style="color:var(--accent)">3-option version:</em><br>
+      Option A (full): <strong>${isUSD?'$'+Math.round(total*1.5/280).toLocaleString():MAQOS.formatCurrency(Math.round(total*1.5),'PKR')}</strong><br>
+      Option B (core): <strong>${fmt}</strong><br>
+      Option C (entry): <strong>${isUSD?'$'+Math.round(total*0.6/280).toLocaleString():MAQOS.formatCurrency(Math.round(total*0.6),'PKR')}</strong>
+    </div>`;
+}
+
+calcDeal();
+
+// ── REVENUE SIMULATOR ──
+function updateRevSim() {
+  const ret=+document.getElementById('sl-r-ret').value, rv=+document.getElementById('sl-r-retval').value;
+  const c=+document.getElementById('sl-r-camp').value, cv=+document.getElementById('sl-r-campval').value;
+  const gj=+document.getElementById('sl-r-garm').value, gv=+document.getElementById('sl-r-garmval').value;
+  ['lbl-r-ret','lbl-r-retval','lbl-r-camp','lbl-r-campval','lbl-r-garm','lbl-r-garmval'].forEach((id,i)=>{document.getElementById(id).textContent=[ret,rv,c,cv,gj,gv][i]});
+  const rt=ret*rv*1000, ct=c*cv*1000, gt=gj*gv*1000, total=rt+ct+gt;
+  document.getElementById('rev-total').textContent='₨ '+total.toLocaleString('en-PK');
+  document.getElementById('rev-breakdown').innerHTML=`
+    <div class="calc-breakdown-row"><span>Retainers (${ret} × ₨${(rv*1000).toLocaleString()})</span><span style="color:var(--green)">₨${rt.toLocaleString('en-PK')}</span></div>
+    <div class="calc-breakdown-row"><span>Campaigns (${c} × ₨${(cv*1000).toLocaleString()})</span><span>₨${ct.toLocaleString('en-PK')}</span></div>
+    <div class="calc-breakdown-row"><span>Garment Jobs (${gj} × ₨${(gv*1000).toLocaleString()})</span><span style="color:var(--blue)">₨${gt.toLocaleString('en-PK')}</span></div>`;
+  const v=document.getElementById('rev-verdict');
+  if(total>=1000000) v.innerHTML=`<strong style="color:var(--green)">✓ TARGET HIT.</strong> ₨${(total/1000000).toFixed(2)}M/month. ${total>=1500000?'Significantly above target — consider hiring.':'Right on track.'}`;
+  else { const gap=1000000-total; v.innerHTML=`<strong style="color:var(--danger)">Gap: ₨${gap.toLocaleString('en-PK')}</strong> to reach ₨1M. Add ~${Math.ceil(gap/150000)} more campaign(s) or retainer(s).`; }
+}
+updateRevSim();
+
+// ── CAPACITY PLANNER ──
+function updateCapacity() {
+  const h=+document.getElementById('sl-cap-hrs').value, g=+document.getElementById('sl-cap-garm').value;
+  document.getElementById('lbl-cap-hrs').textContent=h; document.getElementById('lbl-cap-garm').textContent=g;
+  const pd=Math.floor(h/g), pw=pd*5, pm=pd*22;
+  document.getElementById('cap-per-day').textContent=pd;
+  document.getElementById('cap-breakdown').innerHTML=`
+    <div class="calc-breakdown-row"><span>Per week (5 days)</span><span style="color:var(--accent)">${pw} garments</span></div>
+    <div class="calc-breakdown-row"><span>Per month (22 days)</span><span style="color:var(--accent)">${pm} garments</span></div>
+    <div class="calc-breakdown-row"><span>Max revenue @ ₨33K/garment</span><span style="color:var(--green)">₨${(pm*33000).toLocaleString('en-PK')}</span></div>`;
+}
+updateCapacity();
+
+// ── INVOICE BUILDER ──
+let itemCounter = 0;
+
+function initInvoice() {
+  document.getElementById('inv-date').value = new Date().toLocaleDateString('en-GB', {year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('inv-number').value = 'MYR-' + String(Math.floor(Math.random()*900)+100);
+  document.getElementById('inv-delivery').value = '7–10 business days';
+  addLineItem('Garment — 3 Still Images + 1 Video', 'Still Images', 1, 25000);
+}
+
+function addLineItem(desc='', type='Still Images', qty=1, price=0) {
+  itemCounter++;
+  const id = 'li' + itemCounter;
+  const row = document.createElement('div');
+  row.className = 'line-item-row'; row.id = id;
+  row.innerHTML = `
+    <input type="text" placeholder="e.g. Garment — 3 Stills + 1 Video" value="${desc}" oninput="renderInvoice()">
+    <select onchange="renderInvoice()">
+      <option ${type==='Still Images'?'selected':''}>Still Images</option>
+      <option ${type==='Video'?'selected':''}>Video</option>
+      <option ${type==='Editorial'?'selected':''}>Editorial</option>
+      <option ${type==='Campaign'?'selected':''}>Campaign</option>
+      <option ${type==='Retainer'?'selected':''}>Retainer</option>
+      <option ${type==='Other'?'selected':''}>Other</option>
+    </select>
+    <input type="number" value="${qty}" min="1" oninput="renderInvoice()">
+    <input type="number" value="${price}" min="0" oninput="renderInvoice()">
+    <button class="rm-btn" onclick="document.getElementById('${id}').remove();renderInvoice()">×</button>`;
+  document.getElementById('line-items').appendChild(row);
+  renderInvoice();
+}
+
+function getItems() {
+  return [...document.querySelectorAll('#line-items .line-item-row')].map(row => {
+    const inp = row.querySelectorAll('input');
+    return { desc: inp[0].value||'Item', type: row.querySelector('select').value, qty: +inp[1].value||1, price: +inp[2].value||0 };
+  });
+}
+
+function renderInvoice() {
+  const client = document.getElementById('inv-client').value || 'Client Name';
+  const contact = document.getElementById('inv-contact').value;
+  const num = document.getElementById('inv-number').value || 'MYR-001';
+  const date = document.getElementById('inv-date').value;
+  const isTrial = document.getElementById('inv-type').value === 'trial';
+  const cur = document.getElementById('inv-currency').value;
+  const disc = +document.getElementById('inv-discount').value||0;
+  const tax = +document.getElementById('inv-tax').value||0;
+  const terms = document.getElementById('inv-terms').value;
+  const notes = document.getElementById('inv-notes').value;
+  const delivery = document.getElementById('inv-delivery').value;
+  const sym = cur==='PKR'?'₨':'$';
+  const rate = 280;
+  const fmt = cur==='PKR' ? (n)=>sym+' '+n.toLocaleString('en-PK') : (n)=>sym+Math.round(n/rate).toLocaleString();
+
+  const items = getItems();
+  const sub = items.reduce((s,i)=>s+(i.qty*i.price),0);
+  const dAmt = Math.round(sub*disc/100);
+  const tAmt = Math.round((sub-dAmt)*tax/100);
+  const total = sub - dAmt + tAmt;
+
+  const rows = items.map(i=>`
+    <tr>
+      <td>${i.desc}<span class="item-type-tag">${i.type}</span></td>
+      <td style="text-align:right">${i.qty}</td>
+      <td style="text-align:right">${fmt(i.price)}</td>
+      <td>${fmt(i.qty*i.price)}</td>
+    </tr>`).join('');
+
+  document.getElementById('invoice-preview').innerHTML = `
+    <div class="inv-header">
+      <div>
+        <div class="inv-logo">MYRAN</div>
+        <div class="inv-logo-sub">AI Creative Studio</div>
+      </div>
+      <div class="inv-meta">
+        <strong>${isTrial?'TRIAL PROJECT QUOTE':'PROJECT QUOTE'}</strong>
+        No. ${num}<br>
+        Date: ${date}<br>
+        <span style="font-size:10px;color:#aaa">myran.aiiiiii@gmail.com</span>
+      </div>
+    </div>
+    <hr class="inv-divider">
+    <div class="inv-type-bar ${isTrial?'trial':''}">${isTrial?'TRIAL SHOOT':'PROJECT QUOTE'}</div>
+    <div class="inv-to">
+      <div class="inv-to-label">Prepared For</div>
+      <div class="inv-to-name">${client}</div>
+      ${contact?'<div class="inv-to-detail">'+contact+'</div>':''}
+    </div>
+    <table class="inv-table">
+      <thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Unit Price</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <hr class="inv-divider-light">
+    <div class="inv-totals">
+      <div class="inv-total-row"><span>Subtotal</span><span>${fmt(sub)}</span></div>
+      ${disc>0?'<div class="inv-total-row" style="color:#6bba8a"><span>Discount ('+disc+'%)</span><span>− '+fmt(dAmt)+'</span></div>':''}
+      ${tax>0?'<div class="inv-total-row"><span>Tax ('+tax+'%)</span><span>'+fmt(tAmt)+'</span></div>':''}
+      <div class="inv-total-final"><span>TOTAL (${cur})</span><span>${fmt(total)}</span></div>
+    </div>
+    <div class="inv-footer">
+      <div class="inv-footer-note">
+        <strong>Payment Terms:</strong> ${terms}<br>
+        ${delivery?'<strong>Delivery:</strong> '+delivery+'<br>':''}
+        ${notes?notes+'<br>':''}
+        <span style="color:#ccc;font-size:9px">All assets owned by client upon final payment. 2 revision rounds included unless otherwise stated.</span>
+      </div>
+      <div>
+        <div class="inv-stamp">MYRAN</div>
+        <div class="inv-stamp-sub">AI Creative Studio<br>instagram.com/myran.ai_</div>
+      </div>
+    </div>`;
+}
+
+initInvoice();
+</script>
+</body>
+</html>

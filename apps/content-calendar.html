@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAQ OS — Content Calendar</title>
+<link rel="stylesheet" href="../css/maq-os.css">
+<style>
+  .back-link { color: var(--muted); font-size: 11px; text-decoration: none; letter-spacing: 2px; }
+  .back-link:hover { color: var(--accent); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); margin-bottom: 20px; }
+  .cal-header { background: var(--surface2); padding: 10px; text-align: center; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .cal-day { background: var(--surface); padding: 8px; min-height: 100px; cursor: pointer; transition: var(--transition); }
+  .cal-day:hover { background: var(--surface2); }
+  .cal-day .day-num { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .cal-day.today .day-num { color: var(--accent); font-weight: bold; }
+  .cal-day.other-month { opacity: 0.3; }
+  .cal-event { font-size: 9px; padding: 3px 6px; margin-bottom: 3px; border-left: 2px solid; line-height: 1.3; }
+  .cal-event.published { border-left-color: var(--green); color: var(--green); background: var(--green-glow); }
+  .cal-event.planned { border-left-color: var(--blue); color: var(--blue); background: var(--blue-glow); }
+  .cal-event.idea { border-left-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+  .cal-nav { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .cal-nav button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; cursor: pointer; font-family: var(--mono); font-size: 12px; transition: var(--transition); }
+  .cal-nav button:hover { border-color: var(--accent); color: var(--accent); }
+  .cal-month { font-family: var(--display); font-size: 28px; letter-spacing: 3px; color: var(--accent); }
+  .pillar-bar { display: flex; height: 8px; overflow: hidden; margin-top: 6px; }
+  .pillar-bar div { transition: width 0.4s ease; }
+  .pillar-legend { display: flex; gap: 14px; font-size: 10px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .pillar-legend span::before { content: '●'; margin-right: 4px; }
+  @media (max-width: 768px) { .cal-grid { grid-template-columns: 1fr; } .cal-header { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="os-header">
+  <a class="os-logo" href="../index.html">MAQ OS <span class="os-ver">CONTENT CALENDAR</span></a>
+  <a href="../index.html" class="back-link">← COMMAND CENTER</a>
+</div>
+
+<div class="os-nav">
+  <div class="os-nav-inner">
+    <span class="nav-group-label" style="color:var(--purple);">VIEW</span>
+    <button class="nav-tab active" onclick="MAQOS.switchTab('calendar',this)">Calendar</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('contentlog',this);loadContentLog()">Content Log</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('analytics',this);loadAnalytics()">Analytics</button>
+  </div>
+</div>
+
+<div class="os-main">
+
+<!-- ═══ CALENDAR ═══ -->
+<div class="tab-pane active" id="tab-calendar">
+  <div class="section-title" style="color:var(--purple);">CONTENT CALENDAR</div>
+  <div class="section-sub">Plan and track content — click a day to add</div>
+  <div class="cal-nav">
+    <button onclick="changeMonth(-1)">← PREV</button>
+    <div class="cal-month" id="cal-month-label"></div>
+    <button onclick="changeMonth(1)">NEXT →</button>
+    <button onclick="calMonth=new Date().getMonth();calYear=new Date().getFullYear();renderCalendar()">TODAY</button>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div class="grid-3" style="margin-top:8px;">
+    <div class="card"><div class="card-label">Legend</div><div style="font-size:11px;line-height:2;color:var(--muted);">
+      <span style="color:var(--green)">●</span> Published &nbsp;
+      <span style="color:var(--blue)">●</span> Planned &nbsp;
+      <span style="color:var(--accent)">●</span> Idea
+    </div></div>
+    <div class="card"><div class="card-label">This Month</div><div id="cal-month-stats" style="font-size:12px;color:var(--muted);line-height:1.8;"></div></div>
+    <div class="card"><div class="card-label">Pillar Distribution</div><div id="cal-pillar-dist"></div></div>
+  </div>
+</div>
+
+<!-- ═══ CONTENT LOG ═══ -->
+<div class="tab-pane" id="tab-contentlog">
+  <div class="section-title" style="color:var(--purple);">CONTENT LOG</div>
+  <div class="section-sub">All content — published, planned, and ideas</div>
+  <div style="display:flex;gap:10px;margin-bottom:14px;">
+    <button class="btn btn-outline" onclick="MAQOS.exportCSV(MAQOS.KEYS.CONTENT_LOG,'content-log.csv')">Export CSV</button>
+    <button class="btn btn-green" onclick="addQuickContent()">+ Quick Add</button>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>Date</th><th>Pillar</th><th>Scene</th><th>Emotion</th><th>Status</th><th>Brand</th><th></th></tr></thead>
+    <tbody id="cl-body"></tbody>
+  </table>
+</div>
+
+<!-- ═══ ANALYTICS ═══ -->
+<div class="tab-pane" id="tab-analytics">
+  <div class="section-title" style="color:var(--purple);">CONTENT ANALYTICS</div>
+  <div class="section-sub">Anti-repeat analysis and pillar balance</div>
+  <div class="grid-4" id="an-antirepeat"></div>
+  <hr class="sep">
+  <div class="grid-2" id="an-breakdown"></div>
+</div>
+
+</div>
+
+<script src="../js/maq-os.js"></script>
+<script>
+let calMonth = new Date().getMonth();
+let calYear = new Date().getFullYear();
+
+function changeMonth(delta) { calMonth += delta; if(calMonth>11){calMonth=0;calYear++;} if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+
+function renderCalendar() {
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-month-label').textContent = monthNames[calMonth] + ' ' + calYear;
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = new Date();
+  const content = MAQOS.get(MAQOS.KEYS.CONTENT_LOG);
+  const monthStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}`;
+
+  const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  let html = days.map(d => `<div class="cal-header">${d}</div>`).join('');
+
+  // Previous month padding
+  const prevDays = new Date(calYear, calMonth, 0).getDate();
+  for (let i = firstDay - 1; i >= 0; i--) {
+    html += `<div class="cal-day other-month"><div class="day-num">${prevDays - i}</div></div>`;
+  }
+
+  // Current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = today.getFullYear()===calYear && today.getMonth()===calMonth && today.getDate()===d;
+    const dayContent = content.filter(c => c.date === dateStr);
+    const events = dayContent.map(c => `<div class="cal-event ${c.status}">${c.pillar}: ${(c.scene||'').slice(0,30)}</div>`).join('');
+    html += `<div class="cal-day ${isToday?'today':''}" onclick="addContentForDate('${dateStr}')"><div class="day-num">${d}</div>${events}</div>`;
+  }
+
+  // Next month padding
+  const totalCells = firstDay + daysInMonth;
+  const remaining = (7 - (totalCells % 7)) % 7;
+  for (let i = 1; i <= remaining; i++) {
+    html += `<div class="cal-day other-month"><div class="day-num">${i}</div></div>`;
+  }
+
+  document.getElementById('cal-grid').innerHTML = html;
+
+  // Month stats
+  const monthContent = content.filter(c => c.date && c.date.startsWith(monthStr));
+  const published = monthContent.filter(c => c.status === 'published').length;
+  const planned = monthContent.filter(c => c.status === 'planned').length;
+  document.getElementById('cal-month-stats').innerHTML = `Published: <strong style="color:var(--green)">${published}</strong><br>Planned: <strong style="color:var(--blue)">${planned}</strong><br>Total: <strong>${monthContent.length}</strong>`;
+
+  // Pillar distribution
+  const pillars = ['Discipline','Football','Polymath','Pakistani','Fashion'];
+  const colors = ['#c9a84c','#6bba8a','#7b9fd4','#a78bdb','#e8a84c'];
+  const pillarCounts = pillars.map(p => monthContent.filter(c => c.pillar === p).length);
+  const total = Math.max(1, pillarCounts.reduce((s,c)=>s+c,0));
+  let barHTML = '<div class="pillar-bar">';
+  let legendHTML = '<div class="pillar-legend">';
+  pillars.forEach((p, i) => {
+    const pct = (pillarCounts[i]/total*100).toFixed(0);
+    barHTML += `<div style="width:${pct}%;background:${colors[i]}"></div>`;
+    legendHTML += `<span style="color:${colors[i]}">${p} (${pillarCounts[i]})</span>`;
+  });
+  barHTML += '</div>'; legendHTML += '</div>';
+  document.getElementById('cal-pillar-dist').innerHTML = barHTML + legendHTML;
+}
+
+function addContentForDate(dateStr) {
+  const pillar = prompt('Pillar? (Discipline / Football / Polymath / Pakistani / Fashion)');
+  if (!pillar) return;
+  const scene = prompt('Scene description (brief):');
+  MAQOS.add(MAQOS.KEYS.CONTENT_LOG, {
+    date: dateStr, pillar, scene: scene || '', emotion: '', cameraMove: '', timeOfDay: '', colorTemp: '', brand: 'None', caption: '', status: 'planned',
+  });
+  MAQOS.toast('Content planned for ' + MAQOS.formatDate(dateStr));
+  renderCalendar();
+}
+
+function addQuickContent() {
+  const pillar = prompt('Pillar?'); if(!pillar) return;
+  const scene = prompt('Scene?');
+  MAQOS.add(MAQOS.KEYS.CONTENT_LOG, { date: MAQOS.today(), pillar, scene: scene||'', emotion: '', cameraMove: '', timeOfDay: '', colorTemp: '', brand: 'None', caption: '', status: 'idea' });
+  MAQOS.toast('Idea saved'); loadContentLog();
+}
+
+function loadContentLog() {
+  const content = MAQOS.get(MAQOS.KEYS.CONTENT_LOG).reverse();
+  document.getElementById('cl-body').innerHTML = content.map(c => `
+    <tr>
+      <td>${MAQOS.formatDate(c.date)}</td>
+      <td>${c.pillar||'—'}</td>
+      <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.scene||'—'}</td>
+      <td>${c.emotion||'—'}</td>
+      <td><span class="badge badge-${c.status==='published'?'green':c.status==='planned'?'blue':'gold'}">${c.status}</span></td>
+      <td>${c.brand||'—'}</td>
+      <td>
+        ${c.status!=='published'?`<button class="btn btn-green" style="padding:2px 6px;font-size:9px;" onclick="MAQOS.update(MAQOS.KEYS.CONTENT_LOG,'${c.id}',{status:'published'});loadContentLog()">Publish</button>`:''}
+        <button class="btn btn-danger" style="padding:2px 6px;font-size:9px;" onclick="MAQOS.remove(MAQOS.KEYS.CONTENT_LOG,'${c.id}');loadContentLog()">✕</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function loadAnalytics() {
+  const data = MAQOS.getAntiRepeatData();
+  document.getElementById('an-antirepeat').innerHTML = `
+    <div class="card"><div class="card-label">Last 3 Camera Moves</div><div class="card-desc">${data.lastCameraMoves.map(m=>'→ '+m).join('<br>')||'No data'}</div></div>
+    <div class="card"><div class="card-label">Last 3 Times of Day</div><div class="card-desc">${data.lastTimesOfDay.map(m=>'→ '+m).join('<br>')||'No data'}</div></div>
+    <div class="card"><div class="card-label">Last 3 Color Temps</div><div class="card-desc">${data.lastColorTemps.map(m=>'→ '+m).join('<br>')||'No data'}</div></div>
+    <div class="card"><div class="card-label">Last 3 Brand Tags</div><div class="card-desc">${data.lastBrands.map(m=>'→ '+m).join('<br>')||'No data'}</div></div>
+  `;
+
+  const content = MAQOS.get(MAQOS.KEYS.CONTENT_LOG);
+  const pillars = ['Discipline','Football','Polymath','Pakistani','Fashion'];
+  const total = Math.max(1, content.length);
+  document.getElementById('an-breakdown').innerHTML = `
+    <div class="card"><div class="card-label">Pillar Breakdown (All Time)</div><div class="card-desc" style="line-height:2.2;">${pillars.map(p => {
+      const c = content.filter(x=>x.pillar===p).length;
+      const pct = Math.round(c/total*100);
+      return `${p}: <strong style="color:var(--accent)">${c}</strong> (${pct}%)`;
+    }).join('<br>')}</div></div>
+    <div class="card"><div class="card-label">Status Breakdown</div><div class="card-desc" style="line-height:2.2;">
+      Published: <strong style="color:var(--green)">${content.filter(c=>c.status==='published').length}</strong><br>
+      Planned: <strong style="color:var(--blue)">${content.filter(c=>c.status==='planned').length}</strong><br>
+      Ideas: <strong style="color:var(--accent)">${content.filter(c=>c.status==='idea').length}</strong><br>
+      Total: <strong>${content.length}</strong>
+    </div></div>
+  `;
+}
+
+renderCalendar();
+</script>
+</body>
+</html>

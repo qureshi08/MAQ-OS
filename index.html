@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAQ OS — Command Center</title>
+<link rel="stylesheet" href="css/maq-os.css">
+<style>
+  .hub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 8px; }
+  .hub-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 32px 28px;
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+    text-decoration: none;
+    display: block;
+  }
+  .hub-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .hub-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .hub-card.gold::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .hub-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+  .hub-card.blue::before { background: linear-gradient(90deg, var(--blue), transparent); }
+  .hub-card.purple::before { background: linear-gradient(90deg, var(--purple), transparent); }
+  .hub-icon { font-size: 36px; margin-bottom: 16px; }
+  .hub-title { font-family: var(--display); font-size: 26px; letter-spacing: 3px; margin-bottom: 6px; }
+  .hub-card.gold .hub-title { color: var(--accent); }
+  .hub-card.green .hub-title { color: var(--green); }
+  .hub-card.blue .hub-title { color: var(--blue); }
+  .hub-card.purple .hub-title { color: var(--purple); }
+  .hub-desc { color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
+  .hub-features { list-style: none; }
+  .hub-features li { color: var(--muted); font-size: 11px; padding: 2px 0; }
+  .hub-features li::before { content: '→ '; color: var(--border-light); }
+
+  .stats-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); padding: 18px; text-align: center; }
+  .stat-value { font-family: var(--display); font-size: 30px; letter-spacing: 2px; color: var(--accent); }
+  .stat-value.green { color: var(--green); }
+  .stat-value.danger { color: var(--danger); }
+  .stat-value.blue { color: var(--blue); }
+  .stat-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+
+  .quick-actions { display: flex; gap: 10px; margin-bottom: 28px; flex-wrap: wrap; }
+  .quick-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 10px 18px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .quick-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .alerts-section { margin-bottom: 28px; }
+  .alert-item {
+    background: var(--surface);
+    border-left: 3px solid var(--orange);
+    padding: 12px 18px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .alert-item .alert-text { color: var(--text2); }
+  .alert-item .alert-action { color: var(--accent); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+  .alert-item.urgent { border-left-color: var(--danger); }
+  .alert-item.info { border-left-color: var(--blue); }
+
+  @media (max-width: 900px) { .hub-grid { grid-template-columns: 1fr; } .stats-bar { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+
+<div class="os-header">
+  <a class="os-logo" href="#">
+    MAQ OS
+    <span class="os-ver">v1.0</span>
+  </a>
+  <div class="os-status">
+    <div class="os-status-dot"></div>
+    <span style="color:var(--muted);font-size:10px;letter-spacing:2px;text-transform:uppercase;">SYSTEM ACTIVE</span>
+    <span style="color:var(--muted);font-size:10px;" id="current-time"></span>
+  </div>
+</div>
+
+<div class="os-main">
+
+  <!-- ── Overview Stats ── -->
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-card"><div class="stat-value green" id="stat-revenue">₨ 0</div><div class="stat-label">Revenue This Month</div></div>
+    <div class="stat-card"><div class="stat-value danger" id="stat-gap">₨ 10L</div><div class="stat-label">Gap to ₨1M Goal</div></div>
+    <div class="stat-card"><div class="stat-value blue" id="stat-leads">0</div><div class="stat-label">Active Leads</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-followups">0</div><div class="stat-label">Follow-ups Due</div></div>
+    <div class="stat-card"><div class="stat-value green" id="stat-content">0</div><div class="stat-label">Content Published</div></div>
+  </div>
+
+  <!-- ── Alerts ── -->
+  <div class="alerts-section" id="alerts-section"></div>
+
+  <!-- ── Quick Actions ── -->
+  <div class="quick-actions">
+    <button class="quick-btn" onclick="window.open('apps/content-studio.html','_self')">🎬 New Content</button>
+    <button class="quick-btn" onclick="window.open('apps/client-manager.html','_self')">➕ Add Lead</button>
+    <button class="quick-btn" onclick="window.open('apps/finance-tracker.html','_self')">💰 Log Revenue</button>
+    <button class="quick-btn" onclick="window.open('apps/myran-dashboard.html','_self')">📝 Build Quote</button>
+    <button class="quick-btn" onclick="window.open('apps/content-calendar.html','_self')">📅 Content Calendar</button>
+    <button class="quick-btn" onclick="window.open('apps/knowledge-hub.html','_self')">📚 Reading Log</button>
+  </div>
+
+  <hr class="sep">
+
+  <!-- ── App Grid ── -->
+  <div class="hub-grid">
+
+    <a href="apps/content-studio.html" class="hub-card blue">
+      <div class="hub-icon">🎬</div>
+      <div class="hub-title">CONTENT STUDIO</div>
+      <div class="hub-desc">FRAME system • Prompt generator • Reel decoder • Visual techniques • Shot list builder</div>
+      <ul class="hub-features">
+        <li>Interactive FRAME wizard (Feel → Research → Arc → Make → Export)</li>
+        <li>Copy-paste prompts for Nano Banana, Higgsfield, Kling</li>
+        <li>Decode any reel into your own version</li>
+        <li>Visual techniques & camera move library</li>
+        <li>Anti-repeat checker against last 3 posts</li>
+      </ul>
+    </a>
+
+    <a href="apps/client-manager.html" class="hub-card green">
+      <div class="hub-icon">👥</div>
+      <div class="hub-title">CLIENT MANAGER</div>
+      <div class="hub-desc">Pipeline CRM • Project tracker • Onboarding • Deliverable status • Lead scoring</div>
+      <ul class="hub-features">
+        <li>Kanban pipeline board (drag leads across stages)</li>
+        <li>Project onboarding checklist per client</li>
+        <li>Deliverable tracker with status</li>
+        <li>Auto follow-up reminders</li>
+        <li>Export leads to CSV</li>
+      </ul>
+    </a>
+
+    <a href="apps/finance-tracker.html" class="hub-card gold">
+      <div class="hub-icon">💰</div>
+      <div class="hub-title">FINANCE TRACKER</div>
+      <div class="hub-desc">Revenue log • Goal tracking • Budget calculator • Invoice history • P&L overview</div>
+      <ul class="hub-features">
+        <li>Log revenue (PKR + USD) with auto-conversion</li>
+        <li>₨1M/month goal tracker with visual progress</li>
+        <li>Project budget estimator</li>
+        <li>Monthly breakdown charts</li>
+        <li>Retainer MRR vs project revenue split</li>
+      </ul>
+    </a>
+
+    <a href="apps/myran-dashboard.html" class="hub-card gold">
+      <div class="hub-icon">📐</div>
+      <div class="hub-title">MYRAN DASHBOARD</div>
+      <div class="hub-desc">Deal calculator • Invoice builder • Pricing • Personas • Objections • Advisory sales</div>
+      <ul class="hub-features">
+        <li>Dynamic deal calculator with timeline</li>
+        <li>Professional invoice/quote builder</li>
+        <li>Full pricing reference (PKR + USD)</li>
+        <li>Objection scripts with expand/collapse</li>
+        <li>Advisory sales framework & scripts</li>
+      </ul>
+    </a>
+
+    <a href="apps/content-calendar.html" class="hub-card purple">
+      <div class="hub-icon">📅</div>
+      <div class="hub-title">CONTENT CALENDAR</div>
+      <div class="hub-desc">Weekly planner • Content log • Pillar balance • Brand rotation • Publishing tracker</div>
+      <ul class="hub-features">
+        <li>Visual calendar with drag-and-drop</li>
+        <li>Anti-repeat analysis dashboard</li>
+        <li>Pillar distribution chart</li>
+        <li>Brand tag rotation tracker</li>
+        <li>Published vs planned view</li>
+      </ul>
+    </a>
+
+    <a href="apps/knowledge-hub.html" class="hub-card blue">
+      <div class="hub-icon">📚</div>
+      <div class="hub-title">KNOWLEDGE HUB</div>
+      <div class="hub-desc">Reading log • Applied insights • Skill manager • System changelog • Agent viewer</div>
+      <ul class="hub-features">
+        <li>Track reading notes with business application</li>
+        <li>Action tracker (not concepts — actions)</li>
+        <li>View & manage all agent files</li>
+        <li>System version history</li>
+        <li>Skill updater with diff tracking</li>
+      </ul>
+    </a>
+
+  </div>
+
+  <hr class="sep">
+
+  <!-- ── System Info ── -->
+  <div class="grid-3">
+    <div class="info-box">
+      <div class="info-box-title">Active Agents</div>
+      <ul>
+        <li>myran-closer — Sales & outreach DMs</li>
+        <li>myran-producer — Creative briefs & prompts</li>
+        <li>myran-strategist — Positioning & pricing</li>
+        <li>maq-director — maq.ai content direction</li>
+        <li>reel-decoder — Reel analysis + rebuild</li>
+        <li>creative-director — Visual systems</li>
+        <li>biz-ops — Pipeline & finance tracking</li>
+        <li>knowledge-builder — Reading → action</li>
+        <li>skill-updater — System maintenance</li>
+      </ul>
+    </div>
+    <div class="info-box">
+      <div class="info-box-title">Production Stack</div>
+      <ul>
+        <li>Nano Banana Pro → Start frame generation</li>
+        <li>Higgsfield Cinema Studio 2.5 → Video (3 ref slots)</li>
+        <li>Kling 3.0 → Motion & camera moves</li>
+        <li>ElevenLabs → Voice generation</li>
+        <li>HeyGen → Face animation</li>
+        <li>CapCut / DaVinci → Final editing</li>
+      </ul>
+    </div>
+    <div class="info-box">
+      <div class="info-box-title">Data Storage</div>
+      <ul>
+        <li>All data stored locally in browser (localStorage)</li>
+        <li>Export to JSON or CSV anytime</li>
+        <li>No server, no login, no monthly fee</li>
+        <li>Agent files in /agents/ folder</li>
+        <li>Prompts saved in /prompts/ folder</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/maq-os.js"></script>
+<script>
+function updateDashboard() {
+  // Revenue stats
+  const rev = MAQOS.getRevenueStats();
+  document.getElementById('stat-revenue').textContent = MAQOS.formatCurrency(rev.effectiveTotal, 'PKR');
+  const gapText = rev.gap >= 100000 ? '₨ ' + (rev.gap/100000).toFixed(1) + 'L' : MAQOS.formatCurrency(rev.gap, 'PKR');
+  document.getElementById('stat-gap').textContent = gapText;
+
+  // Pipeline stats
+  const pipe = MAQOS.getPipelineStats();
+  const activeLeads = pipe.leads.filter(l => !['closed-won','closed-lost'].includes(l.status)).length;
+  document.getElementById('stat-leads').textContent = activeLeads;
+  document.getElementById('stat-followups').textContent = pipe.needFollowUp.length;
+
+  // Content stats
+  const content = MAQOS.get(MAQOS.KEYS.CONTENT_LOG);
+  const published = content.filter(c => c.status === 'published').length;
+  document.getElementById('stat-content').textContent = published;
+
+  // Alerts
+  const alertsEl = document.getElementById('alerts-section');
+  let alertsHTML = '';
+  
+  // Follow-up alerts
+  pipe.needFollowUp.forEach(lead => {
+    const days = MAQOS.daysAgo(lead.followUp);
+    alertsHTML += `<div class="alert-item ${days > 3 ? 'urgent' : ''}">
+      <span class="alert-text">⚡ <strong>${lead.name}</strong> — follow-up ${days === 0 ? 'due today' : days + ' days overdue'} (${lead.status})</span>
+      <span class="alert-action" onclick="window.open('apps/client-manager.html','_self')">View →</span>
+    </div>`;
+  });
+
+  // Revenue gap alert
+  if (rev.gap > 0) {
+    const needed = Math.ceil(rev.gap / 150000);
+    alertsHTML += `<div class="alert-item info">
+      <span class="alert-text">📊 Gap to ₨1M: <strong>${gapText}</strong> — need ~${needed} more campaign${needed>1?'s':''} this month</span>
+      <span class="alert-action" onclick="window.open('apps/finance-tracker.html','_self')">Track →</span>
+    </div>`;
+  }
+
+  alertsEl.innerHTML = alertsHTML;
+}
+
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+updateDashboard();
+updateClock();
+setInterval(updateClock, 60000);
+</script>
+</body>
+</html>

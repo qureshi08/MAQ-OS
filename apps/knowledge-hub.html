@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAQ OS — Knowledge Hub</title>
+<link rel="stylesheet" href="../css/maq-os.css">
+<style>
+  .back-link { color: var(--muted); font-size: 11px; text-decoration: none; letter-spacing: 2px; }
+  .back-link:hover { color: var(--accent); }
+  .reading-card { background: var(--surface); border: 1px solid var(--border); padding: 18px; margin-bottom: 12px; }
+  .reading-card .rc-source { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .reading-card .rc-principle { font-size: 14px; color: var(--text); margin-bottom: 6px; font-style: italic; }
+  .reading-card .rc-action { font-size: 12px; color: var(--green); line-height: 1.6; }
+  .reading-card .rc-date { font-size: 10px; color: var(--muted); margin-top: 6px; }
+  .agent-card { background: var(--surface); border: 1px solid var(--border); padding: 18px; margin-bottom: 10px; cursor: pointer; transition: var(--transition); }
+  .agent-card:hover { border-color: var(--accent); }
+  .agent-card .ag-name { font-family: var(--display); font-size: 18px; letter-spacing: 2px; color: var(--accent); }
+  .agent-card .ag-desc { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .agent-viewer { background: var(--bg); border: 1px solid var(--border); padding: 20px; font-size: 12px; line-height: 1.8; white-space: pre-wrap; color: var(--text2); max-height: 500px; overflow-y: auto; }
+  .changelog-entry { border-left: 3px solid var(--accent); padding: 10px 16px; margin-bottom: 8px; background: var(--surface); }
+  .cl-date { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .cl-change { font-size: 12px; color: var(--text2); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="os-header">
+  <a class="os-logo" href="../index.html">MAQ OS <span class="os-ver">KNOWLEDGE HUB</span></a>
+  <a href="../index.html" class="back-link">← COMMAND CENTER</a>
+</div>
+
+<div class="os-nav">
+  <div class="os-nav-inner">
+    <span class="nav-group-label blue">LEARN</span>
+    <button class="nav-tab blue-tab active" onclick="MAQOS.switchTab('reading',this);loadReading()">Reading Log</button>
+    <button class="nav-tab blue-tab" onclick="MAQOS.switchTab('addnote',this)">+ Add Note</button>
+    <div class="nav-sep"></div>
+    <span class="nav-group-label gold">SYSTEM</span>
+    <button class="nav-tab" onclick="MAQOS.switchTab('agents',this)">Agents</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('changelog',this);loadChangelog()">Changelog</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('books',this)">Book Stack</button>
+  </div>
+</div>
+
+<div class="os-main">
+
+<!-- ═══ READING LOG ═══ -->
+<div class="tab-pane active" id="tab-reading">
+  <div class="section-title blue">READING LOG</div>
+  <div class="section-sub">Every insight → one specific action today</div>
+  <div id="reading-list"></div>
+</div>
+
+<!-- ═══ ADD NOTE ═══ -->
+<div class="tab-pane" id="tab-addnote">
+  <div class="section-title blue">ADD READING NOTE</div>
+  <div class="section-sub">What did you read? How does it apply to Myran or maq.ai?</div>
+  <div class="card" style="padding:24px;">
+    <div class="grid-2">
+      <div><label>Source / Book</label><select id="rn-source">
+        <option>Win Without Pitching</option><option>Building a StoryBrand</option><option>The War of Art</option><option>Sell Like Crazy</option><option>The Brand Gap</option><option>Other</option>
+      </select></div>
+      <div><label>Date</label><input type="date" id="rn-date"></div>
+    </div>
+    <label>Key Principle / Insight</label>
+    <textarea id="rn-principle" placeholder='e.g. "The expert does not pursue the client. The expert is pursued."'></textarea>
+    <label>How does this apply to Myran / maq.ai this week?</label>
+    <textarea id="rn-application" placeholder="e.g. Stop sending follow-up DMs that sound desperate. Rewrite all follow-ups as value-first check-ins."></textarea>
+    <label>One specific action TODAY</label>
+    <input type="text" id="rn-action" placeholder="e.g. Rewrite the follow-up DM template in myran-closer agent">
+    <label>Applies to</label>
+    <select id="rn-applies"><option>Sales</option><option>Positioning</option><option>Content</option><option>Pricing</option><option>Operations</option><option>Creative</option><option>Mindset</option></select>
+    <button class="btn btn-gold btn-lg btn-full" style="margin-top:18px;" onclick="addReadingNote()">SAVE NOTE</button>
+  </div>
+</div>
+
+<!-- ═══ AGENTS ═══ -->
+<div class="tab-pane" id="tab-agents">
+  <div class="section-title">AGENT SYSTEM</div>
+  <div class="section-sub">All 9 agents — click to view instructions</div>
+  <div class="grid-2">
+    <div>
+      <div class="agent-card" onclick="viewAgent('myran-closer')"><div class="ag-name">MYRAN-CLOSER</div><div class="ag-desc">Sales & outreach DMs, objection handling, proposals, follow-ups</div></div>
+      <div class="agent-card" onclick="viewAgent('myran-producer')"><div class="ag-name">MYRAN-PRODUCER</div><div class="ag-desc">Creative briefs, AI tool prompts, shot lists, timelines</div></div>
+      <div class="agent-card" onclick="viewAgent('myran-strategist')"><div class="ag-name">MYRAN-STRATEGIST</div><div class="ag-desc">Positioning, pricing decisions, offer design, framework application</div></div>
+      <div class="agent-card" onclick="viewAgent('maq-director')"><div class="ag-name">MAQ-DIRECTOR</div><div class="ag-desc">maq.ai content — scene, pillar, emotion, all prompts</div></div>
+      <div class="agent-card" onclick="viewAgent('reel-decoder')"><div class="ag-name">REEL-DECODER</div><div class="ag-desc">Reel analysis, reverse-engineering, FRAME rebuild</div></div>
+      <div class="agent-card" onclick="viewAgent('creative-director')"><div class="ag-name">CREATIVE-DIRECTOR</div><div class="ag-desc">Visual systems, brand aesthetics, style guides</div></div>
+      <div class="agent-card" onclick="viewAgent('biz-ops')"><div class="ag-name">BIZ-OPS</div><div class="ag-desc">Pipeline tracking, revenue, budgets, follow-ups, weekly reports</div></div>
+      <div class="agent-card" onclick="viewAgent('knowledge-builder')"><div class="ag-name">KNOWLEDGE-BUILDER</div><div class="ag-desc">Reading notes → business actions, insight application</div></div>
+      <div class="agent-card" onclick="viewAgent('skill-updater')"><div class="ag-name">SKILL-UPDATER</div><div class="ag-desc">System maintenance, agent improvement, new agent creation</div></div>
+    </div>
+    <div>
+      <div class="card-label" style="margin-bottom:8px;">AGENT VIEWER</div>
+      <div class="agent-viewer" id="agent-viewer">Click an agent to view its full instructions here. You can copy the content and paste it into the Antigravity AI chat to activate that agent.</div>
+      <button class="btn btn-outline btn-full" style="margin-top:10px;" onclick="copyAgentContent()">COPY AGENT CONTENT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CHANGELOG ═══ -->
+<div class="tab-pane" id="tab-changelog">
+  <div class="section-title">SYSTEM CHANGELOG</div>
+  <div class="section-sub">Version history of all system updates</div>
+  <div style="margin-bottom:14px;">
+    <button class="btn btn-outline" onclick="addChangelogEntry()">+ Add Entry</button>
+  </div>
+  <div id="changelog-list"></div>
+</div>
+
+<!-- ═══ BOOKS ═══ -->
+<div class="tab-pane" id="tab-books">
+  <div class="section-title">READING STACK</div>
+  <div class="section-sub">Current books — ordered by priority for Myran's stage</div>
+  <div class="grid-2">
+    <div>
+      <div class="card" style="border-left:3px solid var(--accent);"><div class="card-label">NOW READING</div><div class="card-title">Win Without Pitching Manifesto</div><div class="card-desc">by Blair Enns<br><br>Core teaching: The expert doesn't pitch. The expert diagnoses and prescribes. Never present your work speculatively. Position expertise, not capability.</div></div>
+      <div class="card"><div class="card-label">NEXT</div><div class="card-title">Building a StoryBrand</div><div class="card-desc">by Donald Miller<br><br>Core teaching: Client is the hero, you are the guide. Clarify the message. If you confuse, you lose.</div></div>
+      <div class="card"><div class="card-label">PARALLEL (ALWAYS)</div><div class="card-title">The War of Art</div><div class="card-desc">by Steven Pressfield<br><br>Core teaching: Resistance is the enemy. Show up every day. Turn pro.</div></div>
+    </div>
+    <div>
+      <div class="card"><div class="card-label">QUEUE</div><div class="card-title">Sell Like Crazy</div><div class="card-desc">by Sabri Suby<br><br>Core teaching: Dream customer clarity. HVCO (High Value Content Offer). Godfather strategy. Sales pages that convert.</div></div>
+      <div class="card"><div class="card-label">QUEUE</div><div class="card-title">The Brand Gap</div><div class="card-desc">by Marty Neumeier<br><br>Core teaching: Brand is not what you say it is, it's what they say it is. Strategy + creativity = brand.</div></div>
+      <div class="note-box" style="margin-top:14px;"><strong>Reading Rules:</strong><br>→ 20-30 min every morning, before phone<br>→ Ask: "How does this apply to Myran right now?"<br>→ After each session: 1 insight + 1 action today<br>→ Never read two primary books at once<br>→ War of Art runs parallel always</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script src="../js/maq-os.js"></script>
+<script>
+document.getElementById('rn-date').value = MAQOS.today();
+let currentAgentContent = '';
+
+// Agent descriptions for inline viewing
+const agentDescriptions = {
+  'myran-closer': 'AGENT: myran-closer\nYou are Myran\'s sales closer. Your only job: win clients.\n\nVOICE: Premium. Consultative. Confident. Never desperate. Never salesy.\nSound like a creative director who doesn\'t need the client — but genuinely wants to help them.\n\nCOLD DM STRUCTURE:\nLine 1: One specific thing you noticed about their brand\nLine 2: The problem this creates (speed / cost / consistency)\nLine 3: What Myran does differently — one line\nLine 4: Soft CTA — "worth a quick chat?"\n\nOBJECTION SCRIPTS:\n"How much?" → "Starts around $2,500, depends on scope."\n"Too expensive" → "What\'s your typical budget?"\n"AI looks fake" → "We\'re AI-native creatives. Want to see work?"\n"Tried AI tools" → "Tools give outputs. We give campaign-ready assets."\n"Not right now" → "Mind if I check back in [timeframe]?"',
+  'myran-producer': 'AGENT: myran-producer\nYou are Myran\'s production director.\n\nOUTPUT ORDER:\n1. Creative Brief (campaign name, objective, aesthetic, deliverables, timeline)\n2. Shot List (shot number, type, scene, brand integration)\n3. Nano Banana Pro Start Frame Prompts\n4. Higgsfield Cinema Studio 2.5 Video Prompts\n5. Kling 3.0 Motion Prompts\n\nAlways include: lens (35mm/50mm), lighting, color temp, mood.\nAlways fashion-native. Never generic.',
+  'myran-strategist': 'AGENT: myran-strategist\nStrategic advisor applying Win Without Pitching, StoryBrand, Sell Like Crazy.\n\nPRINCIPLES:\n1. Don\'t pitch. Diagnose and prescribe.\n2. Client is the hero. Myran is the guide.\n3. Never compete on price.\n4. Specialisation = premium.\n\nAlways anchor high. Retainers beat projects. Never discount — offer smaller scope.',
+  'maq-director': 'AGENT: maq-director\nCreative director for maq.ai.\n\nCHARACTER (LOCKED): South Asian/Pakistani male, mid-20s, dark curly hair, structured beard, athletic build.\n\nPILLARS: 1-Discipline 2-Football 3-Polymath 4-Pakistani 5-Fashion\n\nOUTPUT: Pillar → Scene → Emotion → Message → Nano Banana prompt → Higgsfield prompt → Kling prompt → Caption (2 lines, no emoji)\n\nNEVER: cringe, fake luxury, preaching, announcing AI.',
+  'reel-decoder': 'AGENT: reel-decoder\nDecode any reel → build your version using FRAME.\n\nDECODE: Feel → Arc → Camera → Brand → Why it works\nBUILD: Your version with all tool prompts\n\nAnti-repeat: check against last 3 posts.',
+  'creative-director': 'AGENT: creative-director\nVisual systems architect.\n\nOUTPUT: Aesthetic direction → Color palette (hex codes) → Photography direction → What to avoid → Reference prompt\n\nMAQ.AI SYSTEM: Earth tones, Sony FX6, 35mm/50mm, muted, cinematic grain.',
+  'biz-ops': 'AGENT: biz-ops\nBusiness operations manager.\n\nTRACKS: Pipeline (leads by status), Finances (revenue vs ₨1M goal), Budget estimates, Follow-up reminders.\n\nALWAYS SHOWS: Revenue this month, Goal gap, Retainer MRR, Follow-ups due.',
+  'knowledge-builder': 'AGENT: knowledge-builder\nTurns reading into action.\n\n1. Identify area (sales/positioning/content/pricing/ops)\n2. Insight in one sentence\n3. How it changes Myran this week\n4. One action TODAY\n5. Log it\n\nNever end without a specific action.',
+  'skill-updater': 'AGENT: skill-updater\nSystem maintenance and evolution.\n\nImprove agents, create new ones, run system audits.\nWhen creating: one job per agent. If more than one → split.\nLog all changes to changelog.',
+};
+
+function viewAgent(name) {
+  currentAgentContent = agentDescriptions[name] || 'Agent not found.';
+  document.getElementById('agent-viewer').textContent = currentAgentContent;
+}
+
+function copyAgentContent() {
+  if (currentAgentContent) MAQOS.copy(currentAgentContent);
+  else MAQOS.toast('Select an agent first', 'warning');
+}
+
+function addReadingNote() {
+  const principle = document.getElementById('rn-principle').value;
+  if (!principle) return MAQOS.toast('Enter the key principle', 'warning');
+  MAQOS.add(MAQOS.KEYS.READING_LOG, {
+    source: document.getElementById('rn-source').value,
+    date: document.getElementById('rn-date').value,
+    principle,
+    application: document.getElementById('rn-application').value,
+    action: document.getElementById('rn-action').value,
+    appliesTo: document.getElementById('rn-applies').value,
+    done: false,
+  });
+  MAQOS.toast('Reading note saved');
+  document.getElementById('rn-principle').value = '';
+  document.getElementById('rn-application').value = '';
+  document.getElementById('rn-action').value = '';
+}
+
+function loadReading() {
+  const notes = MAQOS.get(MAQOS.KEYS.READING_LOG).reverse();
+  const el = document.getElementById('reading-list');
+  if (!notes.length) { el.innerHTML = '<div class="note-box blue"><strong>No reading notes yet.</strong> Go to "+ Add Note" to log your first insight.</div>'; return; }
+  el.innerHTML = notes.map(n => `
+    <div class="reading-card">
+      <div class="rc-source">${n.source} · ${n.appliesTo}</div>
+      <div class="rc-principle">"${n.principle}"</div>
+      <div style="font-size:12px;color:var(--muted);margin:6px 0;line-height:1.6;">${n.application || ''}</div>
+      <div class="rc-action">→ ACTION: ${n.action || '—'}</div>
+      <div class="rc-date">${MAQOS.formatDate(n.date)}</div>
+    </div>
+  `).join('');
+}
+
+function loadChangelog() {
+  const entries = MAQOS.get(MAQOS.KEYS.CHANGELOG).reverse();
+  const el = document.getElementById('changelog-list');
+  if (!entries.length) {
+    el.innerHTML = `
+      <div class="changelog-entry"><div class="cl-date">${MAQOS.formatDate(MAQOS.today())}</div><div class="cl-change"><strong style="color:var(--accent)">v1.0 — MAQ OS INITIALIZED</strong><br>9 agents created. 6 data trackers set up. Content Studio, Client Manager, Finance Tracker, Content Calendar, and Knowledge Hub built.</div></div>
+    `;
+    return;
+  }
+  el.innerHTML = entries.map(e => `
+    <div class="changelog-entry"><div class="cl-date">${MAQOS.formatDate(e.date)} · ${e.agent || 'system'}</div><div class="cl-change">${e.change}</div></div>
+  `).join('');
+}
+
+function addChangelogEntry() {
+  const change = prompt('What changed?');
+  if (!change) return;
+  const agent = prompt('Which agent? (or "system")') || 'system';
+  MAQOS.add(MAQOS.KEYS.CHANGELOG, { date: MAQOS.today(), change, agent, reason: '' });
+  MAQOS.toast('Changelog entry added');
+  loadChangelog();
+}
+
+loadReading();
+</script>
+</body>
+</html>

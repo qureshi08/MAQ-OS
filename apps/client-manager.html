@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAQ OS — Client Manager</title>
+<link rel="stylesheet" href="../css/maq-os.css">
+<style>
+  .back-link { color: var(--muted); font-size: 11px; text-decoration: none; letter-spacing: 2px; }
+  .back-link:hover { color: var(--accent); }
+  .pipeline-board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 16px; min-height: 400px; }
+  .pipeline-col { min-width: 220px; flex: 1; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; }
+  .pipeline-col-header { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .pipeline-col-header .col-count { background: var(--surface2); padding: 2px 8px; font-size: 10px; color: var(--muted); }
+  .pipeline-col-body { padding: 8px; flex: 1; min-height: 60px; }
+  .lead-card { background: var(--surface2); border: 1px solid var(--border); padding: 12px; margin-bottom: 8px; cursor: pointer; transition: var(--transition); }
+  .lead-card:hover { border-color: var(--accent); }
+  .lead-name { font-size: 13px; color: var(--text); font-weight: 500; margin-bottom: 4px; }
+  .lead-meta { font-size: 10px; color: var(--muted); line-height: 1.6; }
+  .lead-meta .platform-tag { color: var(--blue); }
+  .lead-meta .urgency { color: var(--danger); }
+  .lead-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .lead-actions button, .lead-actions select { padding: 3px 8px; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; font-family: var(--mono); }
+  .lead-actions select { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 4px 6px; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+  .col-cold { color: var(--muted); }
+  .col-replied { color: var(--blue); }
+  .col-call { color: var(--purple); }
+  .col-proposal { color: var(--accent); }
+  .col-negotiating { color: var(--orange); }
+  .col-won { color: var(--green); }
+  .col-lost { color: var(--danger); }
+  .add-lead-form { background: var(--surface); border: 1px solid var(--border); padding: 24px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .checklist-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); cursor: pointer; transition: var(--transition); }
+  .checklist-item:hover { background: var(--surface2); }
+  .checklist-item.done { opacity: 0.5; }
+  .checklist-item.done .cl-text { text-decoration: line-through; }
+  .cl-check { width: 18px; height: 18px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--green); flex-shrink: 0; }
+  .checklist-item.done .cl-check { background: var(--green-glow); border-color: var(--green); }
+  .cl-text { font-size: 12px; color: var(--text2); }
+
+  /* LEAD DETAIL MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); padding: 0; width: 600px; max-width: 94vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 50px rgba(0,0,0,0.6); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid var(--border); }
+  .modal-header h3 { font-family: var(--display); font-size: 22px; letter-spacing: 3px; color: var(--text); }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; font-family: var(--mono); }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 24px; }
+  .modal-body label { display: block; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; margin-top: 16px; }
+  .modal-body label:first-child { margin-top: 0; }
+  .modal-body .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+  .modal-footer button { flex: 1; min-width: 100px; }
+  .status-badge { display: inline-block; padding: 3px 10px; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; border: 1px solid; font-family: var(--mono); }
+  .lead-next-action { font-size: 10px; color: var(--accent); margin-top: 4px; font-style: italic; }
+  @media (max-width: 900px) { .pipeline-board { flex-direction: column; } .pipeline-col { min-width: 100%; } .form-row { grid-template-columns: 1fr; } .modal-body .field-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="os-header">
+  <a class="os-logo" href="../index.html">MAQ OS <span class="os-ver">CLIENT MANAGER</span></a>
+  <a href="../index.html" class="back-link">← COMMAND CENTER</a>
+</div>
+
+<div class="os-nav">
+  <div class="os-nav-inner">
+    <span class="nav-group-label green">MANAGE</span>
+    <button class="nav-tab green-tab active" onclick="MAQOS.switchTab('pipeline',this)">Pipeline</button>
+    <button class="nav-tab green-tab" onclick="MAQOS.switchTab('addlead',this)">+ Add Lead</button>
+    <button class="nav-tab green-tab" onclick="MAQOS.switchTab('onboarding',this)">Onboarding</button>
+    <div class="nav-sep"></div>
+    <span class="nav-group-label gold">DATA</span>
+    <button class="nav-tab" onclick="MAQOS.switchTab('allleads',this)">All Leads</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('followups',this)">Follow-ups Due</button>
+  </div>
+</div>
+
+<div class="os-main">
+
+<!-- ═══ PIPELINE BOARD ═══ -->
+<div class="tab-pane active" id="tab-pipeline">
+  <div class="section-title green">PIPELINE BOARD</div>
+  <div class="section-sub">Visual status of all leads — click to update</div>
+  <div class="pipeline-board" id="pipeline-board"></div>
+</div>
+
+<!-- ═══ ADD LEAD ═══ -->
+<div class="tab-pane" id="tab-addlead">
+  <div class="section-title green">ADD NEW LEAD</div>
+  <div class="section-sub">Log a new prospect into the pipeline</div>
+  <div class="add-lead-form">
+    <div class="form-row">
+      <div><label>Brand / Company Name</label><input type="text" id="nl-name" placeholder="e.g. Nova Studio"></div>
+      <div><label>Contact Name</label><input type="text" id="nl-contact" placeholder="e.g. Sara Ahmed"></div>
+    </div>
+    <div class="form-row">
+      <div><label>Platform</label><select id="nl-platform"><option>Instagram</option><option>LinkedIn</option><option>Email</option><option>WhatsApp</option><option>Twitter/X</option><option>Referral</option><option>Website</option><option>Other</option></select></div>
+      <div><label>Persona</label><select id="nl-persona"><option>Brand Founder</option><option>Creative Director</option><option>Marketing Director</option><option>Agency (White Label)</option><option>Other</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label>Market</label><select id="nl-market"><option value="pk">Pakistan (PKR)</option><option value="usd">International (USD)</option></select></div>
+      <div><label>Budget Signal</label><input type="text" id="nl-budget" placeholder="e.g. ~₨200K, unknown, $3,000"></div>
+    </div>
+    <div class="form-row">
+      <div><label>Initial Status</label><select id="nl-status"><option value="cold-outreach">Cold Outreach</option><option value="replied">Replied</option><option value="call-scheduled">Call Scheduled</option></select></div>
+      <div><label>Follow-up Date</label><input type="date" id="nl-followup"></div>
+    </div>
+    <label>Next Action</label><input type="text" id="nl-action" placeholder="e.g. Send portfolio, Schedule call, Send DM">
+    <label>Notes</label><textarea id="nl-notes" placeholder="e.g. Sustainable fashion brand, launching spring collection next month"></textarea>
+    <button class="btn btn-gold btn-lg btn-full" style="margin-top:18px;" onclick="addLead()">ADD LEAD TO PIPELINE</button>
+  </div>
+</div>
+
+<!-- ═══ ONBOARDING ═══ -->
+<div class="tab-pane" id="tab-onboarding">
+  <div class="section-title green">PROJECT ONBOARDING</div>
+  <div class="section-sub">Standard onboarding checklist for new clients</div>
+  <div class="grid-2">
+    <div>
+      <div class="card-label" style="margin-bottom:12px;">PRE-PRODUCTION CHECKLIST</div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">Creative brief collected (brand assets, moodboard, references)</div></div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">High-res garment photos received (all angles)</div></div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">Brand guidelines / color palette / logo files received</div></div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">Reference images for desired aesthetic confirmed</div></div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">50% invoice sent and paid</div></div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">NDA signed (if white-label / sensitive)</div></div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">Scope of work confirmed (number of garments, stills, videos)</div></div>
+      <div class="checklist-item" onclick="this.classList.toggle('done')"><div class="cl-check">✓</div><div class="cl-text">Timeline agreed (delivery date + revision rounds)</div></div>
+    </div>
+    <div>
+      <div class="card-label" style="margin-bottom:12px;">PROJECT WORKFLOW</div>
+      <div class="timeline">
+        <div class="timeline-item"><div class="timeline-dot blue"></div><div class="timeline-time">DAY 0</div><div class="timeline-event">Onboarding + Creative Brief</div><div class="timeline-note">Collect assets, moodboard. Send 50% invoice.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">DAY 1-2</div><div class="timeline-event">Style Direction + Samples</div><div class="timeline-note">3-5 style samples for approval before full production.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">DAY 3-6</div><div class="timeline-event">Full Production</div><div class="timeline-note">All stills + videos. Internal QC. Brand consistency check.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">DAY 7</div><div class="timeline-event">First Delivery + Review</div><div class="timeline-note">Full batch delivered. Client reviews. Revision requests.</div></div>
+        <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-time">DAY 8-10</div><div class="timeline-event">Revisions + Final</div><div class="timeline-note">2 revision rounds. Final assets. 50% balance due.</div></div>
+        <div class="timeline-item"><div class="timeline-dot green"></div><div class="timeline-time">DAY 10-14</div><div class="timeline-event">Wrap + Upsell</div><div class="timeline-note">Feedback. Testimonial request. Retainer conversation.</div></div>
+      </div>
+      <hr class="sep">
+      <div class="info-box">
+        <div class="info-box-title">Payment Terms</div>
+        <ul>
+          <li><span class="badge badge-blue">TRIAL</span> 100% upfront before work begins</li>
+          <li><span class="badge badge-gold">CAMPAIGN</span> 50% upfront / 50% on delivery</li>
+          <li><span class="badge badge-green">RETAINER</span> Monthly in advance</li>
+          <li>Late fee: 10% after 7 days overdue</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ALL LEADS TABLE ═══ -->
+<div class="tab-pane" id="tab-allleads">
+  <div class="section-title green">ALL LEADS</div>
+  <div class="section-sub">Complete lead database — sortable and exportable</div>
+  <div style="display:flex;gap:10px;margin-bottom:14px;">
+    <button class="btn btn-outline" onclick="MAQOS.exportCSV(MAQOS.KEYS.PIPELINE,'myran-pipeline.csv')">Export CSV</button>
+    <button class="btn btn-outline" onclick="MAQOS.exportJSON(MAQOS.KEYS.PIPELINE,'myran-pipeline.json')">Export JSON</button>
+  </div>
+  <table class="data-table" id="all-leads-table">
+    <thead><tr><th>Name</th><th>Platform</th><th>Status</th><th>Budget</th><th>Date</th><th>Follow-up</th><th>Actions</th></tr></thead>
+    <tbody id="all-leads-body"></tbody>
+  </table>
+</div>
+
+<!-- ═══ FOLLOW-UPS ═══ -->
+<div class="tab-pane" id="tab-followups">
+  <div class="section-title" style="color:var(--orange);">FOLLOW-UPS DUE</div>
+  <div class="section-sub">Leads that need your attention today</div>
+  <div id="followups-list"></div>
+</div>
+
+</div>
+
+<!-- LEAD DETAIL MODAL -->
+<div class="modal-overlay" id="lead-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">LEAD DETAIL</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<script src="../js/maq-os.js"></script>
+<script>
+const STATUSES = [
+  { key: 'cold-outreach', label: 'Cold Outreach', colorClass: 'col-cold' },
+  { key: 'replied', label: 'Replied', colorClass: 'col-replied' },
+  { key: 'call-scheduled', label: 'Call Scheduled', colorClass: 'col-call' },
+  { key: 'proposal-sent', label: 'Proposal Sent', colorClass: 'col-proposal' },
+  { key: 'negotiating', label: 'Negotiating', colorClass: 'col-negotiating' },
+  { key: 'closed-won', label: 'Won ✓', colorClass: 'col-won' },
+  { key: 'closed-lost', label: 'Lost', colorClass: 'col-lost' },
+];
+
+function renderPipeline() {
+  const leads = MAQOS.get(MAQOS.KEYS.PIPELINE);
+  const board = document.getElementById('pipeline-board');
+  board.innerHTML = STATUSES.map(s => {
+    const colLeads = leads.filter(l => l.status === s.key);
+    return `<div class="pipeline-col">
+      <div class="pipeline-col-header"><span class="${s.colorClass}">${s.label}</span><span class="col-count">${colLeads.length}</span></div>
+      <div class="pipeline-col-body">${colLeads.map(l => {
+        const overdue = l.followUp && new Date(l.followUp) <= new Date();
+        const isClosed = s.key === 'closed-won' || s.key === 'closed-lost';
+        // Build move-to options (all stages except current)
+        const moveOptions = STATUSES.filter(st => st.key !== l.status).map(st =>
+          `<option value="${st.key}">${st.label}</option>`
+        ).join('');
+        return `<div class="lead-card" onclick="openLeadModal('${l.id}')">
+          <div class="lead-name">${l.name}</div>
+          <div class="lead-meta">
+            <span class="platform-tag">${l.platform || ''}</span> · ${l.persona || ''}
+            ${l.budgetSignal ? '<br>💰 ' + l.budgetSignal : ''}
+            ${overdue ? '<br><span class="urgency">⚡ Follow-up overdue</span>' : ''}
+          </div>
+          ${l.nextAction ? '<div class="lead-next-action">→ ' + l.nextAction + '</div>' : ''}
+          <div class="lead-actions">
+            <select onclick="event.stopPropagation()" onchange="moveLead('${l.id}',this.value);this.selectedIndex=0;">
+              <option value="" selected disabled>Move to…</option>
+              ${moveOptions}
+            </select>
+            <button class="btn btn-outline" style="padding:3px 8px;font-size:9px;" onclick="event.stopPropagation();openLeadModal('${l.id}')">Edit</button>
+            <button class="btn btn-danger" style="padding:3px 8px;font-size:9px;" onclick="event.stopPropagation();promptRemoveLead('${l.id}')">✕</button>
+          </div>
+        </div>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function addLead() {
+  const name = document.getElementById('nl-name').value;
+  if (!name) return MAQOS.toast('Enter a brand name', 'warning');
+  MAQOS.add(MAQOS.KEYS.PIPELINE, {
+    name,
+    contact: document.getElementById('nl-contact').value,
+    platform: document.getElementById('nl-platform').value,
+    persona: document.getElementById('nl-persona').value,
+    market: document.getElementById('nl-market').value,
+    budgetSignal: document.getElementById('nl-budget').value,
+    status: document.getElementById('nl-status').value,
+    followUp: document.getElementById('nl-followup').value,
+    nextAction: document.getElementById('nl-action').value,
+    notes: document.getElementById('nl-notes').value,
+    date: MAQOS.today(),
+  });
+  MAQOS.toast('Lead added: ' + name);
+  ['nl-name','nl-contact','nl-budget','nl-action','nl-notes'].forEach(id => document.getElementById(id).value = '');
+  renderPipeline();
+  renderAllLeads();
+}
+
+function moveLead(id, newStatus) {
+  if (!newStatus) return;
+  const leads = MAQOS.get(MAQOS.KEYS.PIPELINE);
+  const lead = leads.find(l => l.id === id);
+  if (!lead) return;
+  const label = STATUSES.find(s => s.key === newStatus)?.label || newStatus;
+  MAQOS.update(MAQOS.KEYS.PIPELINE, id, { status: newStatus });
+  MAQOS.toast(lead.name + ' → ' + label);
+  renderPipeline();
+  renderAllLeads();
+}
+
+function advanceLead(id) {
+  const leads = MAQOS.get(MAQOS.KEYS.PIPELINE);
+  const lead = leads.find(l => l.id === id);
+  if (!lead) return;
+  const statusOrder = STATUSES.map(s => s.key);
+  const idx = statusOrder.indexOf(lead.status);
+  if (idx < statusOrder.length - 2) {
+    moveLead(id, statusOrder[idx + 1]);
+  }
+}
+
+let pendingDeleteId = null;
+
+function promptRemoveLead(id) {
+  pendingDeleteId = id;
+  const lead = MAQOS.get(MAQOS.KEYS.PIPELINE).find(l => l.id === id);
+  if (!lead) return;
+  
+  let confirmOverlay = document.getElementById('confirm-overlay');
+  if (!confirmOverlay) {
+    confirmOverlay = document.createElement('div');
+    confirmOverlay.id = 'confirm-overlay';
+    confirmOverlay.className = 'modal-overlay';
+    confirmOverlay.style.zIndex = '2000';
+    confirmOverlay.innerHTML = `
+      <div class="modal" style="width:360px;text-align:center;padding:12px;">
+        <div class="modal-body">
+          <h3 style="margin-bottom:12px;color:var(--danger);font-family:var(--display);font-size:24px;letter-spacing:2px;">DELETE LEAD?</h3>
+          <p style="color:var(--text);font-size:12px;margin-bottom:24px;line-height:1.6;">Are you sure you want to delete <strong id="confirm-lead-name" style="color:white;"></strong>? This cannot be undone.</p>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('confirm-overlay').classList.remove('open')">CANCEL</button>
+            <button class="btn btn-danger" style="flex:1;" onclick="executeRemoveLead()">YES, DELETE</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(confirmOverlay);
+  }
+  document.getElementById('confirm-lead-name').textContent = lead.name;
+  confirmOverlay.classList.add('open');
+}
+
+function executeRemoveLead() {
+  if (pendingDeleteId) {
+    MAQOS.remove(MAQOS.KEYS.PIPELINE, pendingDeleteId);
+    MAQOS.toast('Lead removed');
+    renderPipeline();
+    renderAllLeads();
+    closeModal();
+    document.getElementById('confirm-overlay').classList.remove('open');
+    pendingDeleteId = null;
+  }
+}
+
+// ── LEAD DETAIL MODAL ──
+let currentLeadId = null;
+
+function openLeadModal(id) {
+  const lead = MAQOS.get(MAQOS.KEYS.PIPELINE).find(l => l.id === id);
+  if (!lead) return;
+  currentLeadId = id;
+  const statusObj = STATUSES.find(s => s.key === lead.status) || {};
+  const statusOptions = STATUSES.map(s =>
+    `<option value="${s.key}" ${s.key === lead.status ? 'selected' : ''}>${s.label}</option>`
+  ).join('');
+
+  document.getElementById('modal-title').textContent = lead.name;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="field-row">
+      <div><label>Brand / Company</label><input type="text" id="md-name" value="${lead.name||''}"></div>
+      <div><label>Contact Name</label><input type="text" id="md-contact" value="${lead.contact||''}"></div>
+    </div>
+    <div class="field-row">
+      <div>
+        <label>Status</label>
+        <select id="md-status">${statusOptions}</select>
+      </div>
+      <div>
+        <label>Platform</label>
+        <select id="md-platform">
+          ${['Instagram','LinkedIn','Email','WhatsApp','Twitter/X','Referral','Website','Other'].map(p => `<option ${p===lead.platform?'selected':''}>${p}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div>
+        <label>Persona</label>
+        <select id="md-persona">
+          ${['Brand Founder','Creative Director','Marketing Director','Agency (White Label)','Other'].map(p => `<option ${p===lead.persona?'selected':''}>${p}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Market</label>
+        <select id="md-market">
+          <option value="pk" ${lead.market==='pk'?'selected':''}>Pakistan (PKR)</option>
+          <option value="usd" ${lead.market==='usd'?'selected':''}>International (USD)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div><label>Budget Signal</label><input type="text" id="md-budget" value="${lead.budgetSignal||''}"></div>
+      <div><label>Follow-up Date</label><input type="date" id="md-followup" value="${lead.followUp||''}"></div>
+    </div>
+    <label>Next Action</label>
+    <input type="text" id="md-action" value="${lead.nextAction||''}" placeholder="e.g. Send portfolio, Schedule call">
+    <label>Notes</label>
+    <textarea id="md-notes" rows="3" placeholder="Add notes about this lead…">${lead.notes||''}</textarea>
+    <div style="margin-top:12px;font-size:10px;color:var(--muted);">
+      Added: ${MAQOS.formatDate(lead.date)} · ID: ${lead.id}
+    </div>
+  `;
+
+  document.getElementById('modal-footer').innerHTML = `
+    <button class="btn btn-gold" onclick="saveLeadModal()">SAVE CHANGES</button>
+    <button class="btn btn-outline" style="border-color:var(--green);color:var(--green);" onclick="moveLead('${id}','closed-won');closeModal()">✓ WON</button>
+    <button class="btn btn-outline" style="border-color:var(--danger);color:var(--danger);" onclick="moveLead('${id}','closed-lost');closeModal()">✕ LOST</button>
+    <button class="btn btn-danger" onclick="promptRemoveLead('${id}')">DELETE</button>
+  `;
+
+  document.getElementById('lead-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('lead-modal').classList.remove('open');
+  currentLeadId = null;
+}
+
+function saveLeadModal() {
+  if (!currentLeadId) return;
+  MAQOS.update(MAQOS.KEYS.PIPELINE, currentLeadId, {
+    name: document.getElementById('md-name').value,
+    contact: document.getElementById('md-contact').value,
+    status: document.getElementById('md-status').value,
+    platform: document.getElementById('md-platform').value,
+    persona: document.getElementById('md-persona').value,
+    market: document.getElementById('md-market').value,
+    budgetSignal: document.getElementById('md-budget').value,
+    followUp: document.getElementById('md-followup').value,
+    nextAction: document.getElementById('md-action').value,
+    notes: document.getElementById('md-notes').value,
+  });
+  MAQOS.toast('Lead updated');
+  closeModal();
+  renderPipeline();
+  renderAllLeads();
+}
+
+// Close modal on Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function renderAllLeads() {
+  const leads = MAQOS.get(MAQOS.KEYS.PIPELINE);
+  const tbody = document.getElementById('all-leads-body');
+  tbody.innerHTML = leads.map(l => {
+    const statusObj = STATUSES.find(s => s.key === l.status) || {};
+    const statusOptions = STATUSES.map(s =>
+      `<option value="${s.key}" ${s.key === l.status ? 'selected' : ''}>${s.label}</option>`
+    ).join('');
+    return `<tr>
+      <td><strong>${l.name}</strong><br><span style="color:var(--muted);font-size:10px;">${l.contact || ''}</span></td>
+      <td>${l.platform}</td>
+      <td><select style="background:var(--surface);color:var(--text);border:1px solid var(--border);padding:3px 6px;font-family:var(--mono);font-size:10px;" onchange="moveLead('${l.id}',this.value)">${statusOptions}</select></td>
+      <td>${l.budgetSignal || '—'}</td>
+      <td>${MAQOS.formatDate(l.date)}</td>
+      <td>${MAQOS.formatDate(l.followUp)}</td>
+      <td style="display:flex;gap:4px;"><button class="btn btn-outline" style="padding:3px 8px;font-size:9px;" onclick="openLeadModal('${l.id}')">Edit</button><button class="btn btn-danger" style="padding:3px 8px;font-size:9px;" onclick="promptRemoveLead('${l.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFollowups() {
+  const stats = MAQOS.getPipelineStats();
+  const el = document.getElementById('followups-list');
+  if (!stats.needFollowUp.length) {
+    el.innerHTML = '<div class="note-box green"><strong>✓ All clear.</strong> No follow-ups due today.</div>';
+    return;
+  }
+  el.innerHTML = stats.needFollowUp.map(l => {
+    const days = MAQOS.daysAgo(l.followUp);
+    const statusObj = STATUSES.find(s => s.key === l.status) || {};
+    return `<div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${days>3?'var(--danger)':'var(--orange)'};padding:16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:14px;color:var(--text);font-weight:500;">${l.name}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;"><span class="${statusObj.colorClass||''}">${statusObj.label||l.status}</span> · ${l.platform} · ${l.nextAction || 'No action set'}</div>
+        <div style="font-size:11px;color:${days>3?'var(--danger)':'var(--orange)'};margin-top:4px;">${days === 0 ? 'Due today' : days + ' day' + (days>1?'s':'') + ' overdue'}</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-outline" onclick="openLeadModal('${l.id}')">Edit</button>
+        <button class="btn btn-outline" style="border-color:var(--green);color:var(--green);" onclick="advanceLead('${l.id}');renderFollowups();renderPipeline();">Advance</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Tab switch hooks ──
+document.querySelector('[onclick*="followups"]').addEventListener('click', renderFollowups);
+document.querySelector('[onclick*="allleads"]').addEventListener('click', renderAllLeads);
+
+// ── Init ──
+renderPipeline();
+</script>
+</body>
+</html>

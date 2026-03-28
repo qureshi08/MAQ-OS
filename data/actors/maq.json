@@ -1,0 +1,19 @@
+{
+  "name": "MAQ",
+  "age": 26,
+  "ethnicity": "South Asian / Pakistani",
+  "vibe": "Monk + Warrior + Architect. Calm, intense, authoritative.",
+  "face_lock": "Strong brow ridge, straight nose, calm dark-brown eyes, sharp jawline heavily defined by a black structured beard.",
+  "eyes": "Deep dark brown, almond shape, heavy thick eyebrows with a slight natural arch.",
+  "skin_tone_hex": "#8B5A33",
+  "hair": "Dark brown/black, short faded sides with dense tight natural curls on top, matte finish.",
+  "jawline": "Sharp and angular, defined heavily by dense, perfectly lined facial hair.",
+  "distinguishing_marks": "Thick structured beard extending sharply onto the cheeks, calm unblinking stare, slight texture on forehead.",
+  "outfit_variations": [
+    "Athletic (Football/Padel): Beige performance polo, charcoal grey athletic shorts, holding a black padel racket, dark structured athletic shoes.",
+    "Heritage (Pakistani Lifestyle): Off-white embroidered linen Kurta, minimalist, zero accessories.",
+    "Utility (Polymath Builder): Distressed brown canvas field jacket over a light tee, olive green cargo pants, worn brown leather boots.",
+    "Minimalist: Premium plain off-white t-shirt, tailored dark brown trousers, brown loafers."
+  ],
+  "prompt_seed": "South Asian male, mid-20s, dark curly hair tight on top, thick structured sharp black beard, athletic build, warm brown #8B5A33 skin tone, heavy eyebrows. Calm intense unfazed expression, looking straight at the lens. Realistic skin texture, distinct facial hair strands, highly cinematic."
+}

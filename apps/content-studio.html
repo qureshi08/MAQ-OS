@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAQ OS — Content Studio</title>
+<link rel="stylesheet" href="../css/maq-os.css">
+<style>
+  .back-link { color: var(--muted); font-size: 11px; text-decoration: none; letter-spacing: 2px; }
+  .back-link:hover { color: var(--accent); }
+  .emotion-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px; margin-bottom: 20px; }
+  .emotion-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 18px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .emotion-card:hover { border-color: var(--accent); }
+  .emotion-card.selected { border-color: var(--accent); background: var(--accent-glow); }
+  .emotion-card .em-icon { font-size: 28px; margin-bottom: 8px; }
+  .emotion-card .em-name { font-family: var(--display); font-size: 16px; letter-spacing: 2px; color: var(--accent); }
+  .emotion-card .em-desc { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+  .pillar-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 20px; }
+  .pillar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    cursor: pointer;
+    transition: var(--transition);
+    text-align: center;
+  }
+  .pillar-card:hover { border-color: var(--blue); }
+  .pillar-card.selected { border-color: var(--blue); background: var(--blue-glow); }
+  .pillar-card .pl-num { font-family: var(--display); font-size: 22px; color: var(--border-light); }
+  .pillar-card .pl-name { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .pillar-card.selected .pl-num { color: var(--blue); }
+
+  .arc-visual { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .arc-beat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 18px;
+    position: relative;
+  }
+  .arc-beat::before {
+    content: attr(data-beat);
+    position: absolute; top: -1px; left: 14px;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 2px 10px;
+  }
+  .arc-beat textarea { margin-top: 24px; min-height: 60px; font-size: 11px; }
+  .arc-time { font-size: 10px; color: var(--muted); margin-top: 6px; letter-spacing: 1px; }
+
+  .technique-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+  .technique-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .technique-card:hover { border-color: var(--accent); }
+  .technique-card.selected { border-color: var(--accent); background: var(--accent-glow); }
+  .technique-card .tc-name { font-size: 12px; color: var(--text); margin-bottom: 4px; }
+  .technique-card .tc-desc { font-size: 10px; color: var(--muted); line-height: 1.5; }
+
+  .decoder-output { background: var(--surface); border: 1px solid var(--border); padding: 24px; }
+  .decoder-section { margin-bottom: 18px; }
+  .decoder-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+  .anti-repeat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .ar-card { background: var(--surface); border: 1px solid var(--border); padding: 14px; }
+  .ar-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .ar-items { font-size: 11px; color: var(--text2); line-height: 1.8; }
+  .ar-warning { color: var(--danger); font-size: 10px; margin-top: 4px; }
+  .ar-ok { color: var(--green); font-size: 10px; margin-top: 4px; }
+
+  @media (max-width: 900px) {
+    .emotion-grid { grid-template-columns: repeat(3,1fr); }
+    .pillar-grid { grid-template-columns: repeat(2,1fr); }
+    .arc-visual { grid-template-columns: 1fr; }
+    .technique-grid { grid-template-columns: 1fr; }
+    .anti-repeat-grid { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="os-header">
+  <a class="os-logo" href="../index.html">MAQ OS <span class="os-ver">CONTENT STUDIO</span></a>
+  <a href="../index.html" class="back-link">← COMMAND CENTER</a>
+</div>
+
+<div class="os-nav">
+  <div class="os-nav-inner">
+    <span class="nav-group-label blue">CREATE</span>
+    <button class="nav-tab blue-tab active" onclick="MAQOS.switchTab('frame',this)">FRAME Wizard</button>
+    <button class="nav-tab blue-tab" onclick="MAQOS.switchTab('decoder',this)">Reel Decoder</button>
+    <div class="nav-sep"></div>
+    <span class="nav-group-label gold">LIBRARY</span>
+    <button class="nav-tab" onclick="MAQOS.switchTab('techniques',this)">Visual Techniques</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('prompts',this)">Prompt Templates</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('antirepeat',this)">Anti-Repeat</button>
+  </div>
+</div>
+
+<div class="os-main">
+
+<!-- ═══ FRAME WIZARD ═══ -->
+<div class="tab-pane active" id="tab-frame">
+  <div class="section-title blue">FRAME CONTENT WIZARD</div>
+  <div class="section-sub">Step-by-step content creation — from emotion to copy-paste prompts</div>
+
+  <div class="wizard-steps" id="wizard-steps">
+    <div class="wizard-step active" onclick="goStep(0)"><div class="step-letter">F</div><div class="step-name">Feel</div></div>
+    <div class="wizard-step" onclick="goStep(1)"><div class="step-letter">R</div><div class="step-name">Research</div></div>
+    <div class="wizard-step" onclick="goStep(2)"><div class="step-letter">A</div><div class="step-name">Arc</div></div>
+    <div class="wizard-step" onclick="goStep(3)"><div class="step-letter">M</div><div class="step-name">Make</div></div>
+    <div class="wizard-step" onclick="goStep(4)"><div class="step-letter">E</div><div class="step-name">Export</div></div>
+  </div>
+
+  <!-- STEP F: FEEL -->
+  <div class="wizard-panel active" id="step-0">
+    <h3 style="font-size:20px;margin-bottom:4px;">FEEL — What should the viewer feel?</h3>
+    <p class="text-muted" style="font-size:11px;margin-bottom:18px;">Every film starts with an emotion, not a scene. Pick one.</p>
+
+    <div class="emotion-grid" id="emotion-grid">
+      <div class="emotion-card" data-emotion="aspiration" onclick="selectEmotion(this)">
+        <div class="em-icon">✦</div><div class="em-name">ASPIRATION</div>
+        <div class="em-desc">The life they want. Penthouse, private car, silence, space.</div>
+      </div>
+      <div class="emotion-card" data-emotion="freedom" onclick="selectEmotion(this)">
+        <div class="em-icon">◇</div><div class="em-name">FREEDOM</div>
+        <div class="em-desc">Movement, open roads, windows down, no destination.</div>
+      </div>
+      <div class="emotion-card" data-emotion="intimacy" onclick="selectEmotion(this)">
+        <div class="em-icon">◎</div><div class="em-name">INTIMACY</div>
+        <div class="em-desc">Slow mornings, low light, soft focus, warmth.</div>
+      </div>
+      <div class="emotion-card" data-emotion="power" onclick="selectEmotion(this)">
+        <div class="em-icon">▲</div><div class="em-name">POWER</div>
+        <div class="em-desc">Control, precision, stillness before action.</div>
+      </div>
+      <div class="emotion-card" data-emotion="pleasure" onclick="selectEmotion(this)">
+        <div class="em-icon">○</div><div class="em-name">PLEASURE</div>
+        <div class="em-desc">Texture, warmth, a first sip, a sunset.</div>
+      </div>
+      <div class="emotion-card" data-emotion="identity" onclick="selectEmotion(this)">
+        <div class="em-icon">■</div><div class="em-name">IDENTITY</div>
+        <div class="em-desc">"This is who I am." Mirror, jacket, door closed.</div>
+      </div>
+    </div>
+
+    <h3 style="font-size:20px;margin-bottom:4px;margin-top:24px;">Content Pillar</h3>
+    <p class="text-muted" style="font-size:11px;margin-bottom:14px;">Which maq.ai pillar does this belong to?</p>
+    <div class="pillar-grid" id="pillar-grid">
+      <div class="pillar-card" data-pillar="Discipline" onclick="selectPillar(this)"><div class="pl-num">01</div><div class="pl-name">Discipline</div></div>
+      <div class="pillar-card" data-pillar="Football" onclick="selectPillar(this)"><div class="pl-num">02</div><div class="pl-name">Football</div></div>
+      <div class="pillar-card" data-pillar="Polymath" onclick="selectPillar(this)"><div class="pl-num">03</div><div class="pl-name">Polymath</div></div>
+      <div class="pillar-card" data-pillar="Pakistani" onclick="selectPillar(this)"><div class="pl-num">04</div><div class="pl-name">Pakistani</div></div>
+      <div class="pillar-card" data-pillar="Fashion" onclick="selectPillar(this)"><div class="pl-num">05</div><div class="pl-name">Fashion</div></div>
+    </div>
+
+    <div class="grid-3">
+      <div><label>Time of Day</label>
+        <select id="f-time"><option value="">Select...</option><option>Dawn / Fajr</option><option>Morning golden hour</option><option>Midday harsh</option><option>Afternoon soft</option><option>Golden hour sunset</option><option>Blue hour</option><option>Night / city lights</option><option>2AM screen glow</option></select></div>
+      <div><label>Setting</label>
+        <select id="f-setting"><option value="">Select...</option><option>Interior — bedroom/studio</option><option>Interior — hotel/penthouse</option><option>Interior — gym</option><option>Interior — masjid</option><option>Interior — kitchen/café</option><option>Exterior — street/urban</option><option>Exterior — rooftop</option><option>Exterior — nature/park</option><option>Exterior — stadium</option><option>Moving vehicle</option></select></div>
+      <div><label>Brand Slot (optional)</label>
+        <select id="f-brand"><option value="None">None — pure content</option><option>Coffee brand</option><option>Watch brand</option><option>Car brand</option><option>Clothing brand</option><option>Fitness/supplement</option><option>Tech brand</option><option>Hotel/travel</option><option>Food brand</option><option>Other</option></select></div>
+    </div>
+    <div style="margin-top:14px;"><label>Scene Description (what is he doing?)</label>
+    <textarea id="f-scene" placeholder="e.g. Standing at a floor-to-ceiling window in a hotel room, holding an espresso cup, looking out at the city. Quiet. Unhurried."></textarea></div>
+
+    <button class="btn btn-gold btn-lg btn-full" style="margin-top:18px;" onclick="goStep(1)">NEXT → RESEARCH</button>
+  </div>
+
+  <!-- STEP R: RESEARCH -->
+  <div class="wizard-panel" id="step-1">
+    <h3 style="font-size:20px;margin-bottom:4px;">RESEARCH — Lock your 3 reference sheets</h3>
+    <p class="text-muted" style="font-size:11px;margin-bottom:18px;">Before touching any tool, lock these 3 assets. Copy these prompts into Nano Banana Pro.</p>
+
+    <div class="grid-3">
+      <div class="card blue">
+        <div class="card-label">SHEET 1 — CHARACTER</div>
+        <div class="card-title">Identity Lock</div>
+        <div class="prompt-output" style="margin-top:12px;font-size:11px;">Create a professional character reference sheet based strictly on the uploaded reference image. Clean neutral background. Top row: four full-body standing views — front, left profile, right profile, back. Bottom row: three portrait close-ups — front, left profile, right profile. Match exact realistic visual style. Consistent identity, relaxed A-pose, consistent lighting. Ultra-realistic, print-ready.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></div>
+      </div>
+      <div class="card blue">
+        <div class="card-label">SHEET 2 — LOCATION</div>
+        <div class="card-title">Environment Lock</div>
+        <div class="prompt-output" style="margin-top:12px;font-size:11px;">Create a professional location reference sheet based on the uploaded image. Top row: straight-on frontal view, left angled perspective, right angled perspective, reverse wide view. Bottom row: three detail close-ups of key environmental elements. Consistent lighting, proportions, and atmosphere. Ultra-realistic, print-ready.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></div>
+      </div>
+      <div class="card blue">
+        <div class="card-label">SHEET 3 — BRAND PROP</div>
+        <div class="card-title">Product Reference</div>
+        <div class="prompt-output" style="margin-top:12px;font-size:11px;">Create a clean isolated product reference: [BRAND PRODUCT] on a neutral dark background. Multiple angles — front, side, 3/4 view, detail close-up. Consistent soft studio lighting. Show texture, material, and logo clearly. Ultra-realistic, print-ready.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim())">Copy</button></div>
+      </div>
+    </div>
+    <div class="note-box blue" style="margin-top:14px;"><strong>Workflow:</strong> Generate base portrait in Higgsfield Soul Cinema → Use portrait as input in Nano Banana Pro with the character sheet prompt → Save and reuse for every future content piece.</div>
+    <div style="display:flex;gap:10px;margin-top:18px;">
+      <button class="btn btn-outline" onclick="goStep(0)">← FEEL</button>
+      <button class="btn btn-gold btn-lg" style="flex:1;" onclick="goStep(2)">NEXT → ARC</button>
+    </div>
+  </div>
+
+  <!-- STEP A: ARC -->
+  <div class="wizard-panel" id="step-2">
+    <h3 style="font-size:20px;margin-bottom:4px;">ARC — Write your 3-beat visual story</h3>
+    <p class="text-muted" style="font-size:11px;margin-bottom:14px;">Every 30-second film has 3 beats. Fill each one.</p>
+
+    <label>Arc Structure</label>
+    <select id="a-structure" style="margin-bottom:18px;" onchange="updateArcLabels()">
+      <option value="standard">Standard: World → Moment → Emotion</option>
+      <option value="reverse">Reverse Reveal: Emotion/Face → Pull back → World + Brand</option>
+      <option value="object">Object-Led: Follow object → Character at end</option>
+      <option value="twolocation">Two-Location: Interior warm → Exterior cool</option>
+      <option value="texture">Texture Film: Pure surfaces, no character</option>
+    </select>
+
+    <div class="arc-visual">
+      <div class="arc-beat" data-beat="BEAT 1 — 0-8s"><div class="arc-time" id="arc-time-1">World established. Pure atmosphere.</div><textarea id="a-beat1" placeholder="e.g. Wide shot of hotel corridor, dawn light through windows. No character yet. Slow dolly forward."></textarea></div>
+      <div class="arc-beat" data-beat="BEAT 2 — 9-22s"><div class="arc-time" id="arc-time-2">The moment. Character + brand naturally.</div><textarea id="a-beat2" placeholder="e.g. Medium shot — he picks up an espresso cup from a marble table. Steam rising. Brand label visible but not featured. Cut to his hand adjusting a watch. Cut to him walking toward the window."></textarea></div>
+      <div class="arc-beat" data-beat="BEAT 3 — 23-30s"><div class="arc-time" id="arc-time-3">Emotion lands. Close-up. Presence.</div><textarea id="a-beat3" placeholder="e.g. Close-up on his face. Calm eyes. Morning light on skin. No action. Just presence. Feeling: this is where I belong."></textarea></div>
+    </div>
+
+    <div class="grid-2">
+      <div><label>Camera Move — Shot 1</label><select id="a-cam1"><option>Slow push-in</option><option>Static locked-off</option><option>Slow dolly</option><option>Handheld tracking</option><option>Overhead / bird's eye</option><option>Low angle up</option><option>Pan left to right</option><option>Tilt up reveal</option><option>Rack focus</option><option>Steadicam follow</option></select></div>
+      <div><label>Color Temperature</label><select id="a-color"><option>Warm amber / golden</option><option>Cool blue / steel</option><option>Muted earth tones</option><option>High contrast B&W feel</option><option>Desaturated film look</option><option>Warm tungsten interior</option><option>Mixed warm/cool</option></select></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:18px;">
+      <button class="btn btn-outline" onclick="goStep(1)">← RESEARCH</button>
+      <button class="btn btn-gold btn-lg" style="flex:1;" onclick="goStep(3)">NEXT → MAKE</button>
+    </div>
+  </div>
+
+  <!-- STEP M: MAKE -->
+  <div class="wizard-panel" id="step-3">
+    <h3 style="font-size:20px;margin-bottom:4px;">MAKE — Generate your prompts</h3>
+    <p class="text-muted" style="font-size:11px;margin-bottom:18px;">Copy-paste ready prompts for each tool in your stack.</p>
+    <button class="btn btn-gold btn-lg btn-full" onclick="generatePrompts()" style="margin-bottom:20px;">⚡ GENERATE ALL PROMPTS</button>
+    <div id="prompts-output"></div>
+    <div style="display:flex;gap:10px;margin-top:18px;">
+      <button class="btn btn-outline" onclick="goStep(2)">← ARC</button>
+      <button class="btn btn-gold btn-lg" style="flex:1;" onclick="goStep(4)">NEXT → EXPORT</button>
+    </div>
+  </div>
+
+  <!-- STEP E: EXPORT -->
+  <div class="wizard-panel" id="step-4">
+    <h3 style="font-size:20px;margin-bottom:4px;">EXPORT — Caption, brand tag, publish</h3>
+    <p class="text-muted" style="font-size:11px;margin-bottom:18px;">Final output — caption and brand integration.</p>
+    <div class="grid-2">
+      <div>
+        <label>Caption (max 2 lines, fragment of thought)</label>
+        <textarea id="e-caption" placeholder="e.g. Before the world wakes." style="min-height:60px;"></textarea>
+        <div class="note-box" style="margin-top:10px;"><strong>Rules:</strong> No emoji. No hashtags. Fragment of thought. Max 2 lines.</div>
+        <label>Brand Tag Strategy</label>
+        <select id="e-brandtag">
+          <option>Tag in first comment (subtle)</option>
+          <option>Tag at end of caption</option>
+          <option>No tag — pure content</option>
+          <option>Tag in location</option>
+        </select>
+      </div>
+      <div>
+        <div id="e-summary" class="card" style="min-height:200px;">
+          <div class="card-label">CONTENT SUMMARY</div>
+          <div id="e-summary-content" style="font-size:12px;line-height:1.8;color:var(--muted);">
+            Generate prompts first to see the full summary.
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px;">
+          <button class="btn btn-green btn-full" onclick="saveToContentLog()">✓ SAVE TO CONTENT LOG</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-outline" onclick="goStep(3)" style="margin-top:14px;">← MAKE</button>
+  </div>
+</div>
+
+<!-- ═══ REEL DECODER ═══ -->
+<div class="tab-pane" id="tab-decoder">
+  <div class="section-title blue">REEL DECODER</div>
+  <div class="section-sub">Describe any reel you saw — decode it and build your version</div>
+  <div class="grid-2">
+    <div>
+      <label>Describe the reel you saw</label>
+      <textarea id="d-input" style="min-height:150px;" placeholder="e.g. Guy waking up in a luxury hotel, reaches for espresso on bedside table, camera follows his hand. Slow. Morning light through curtains. He walks to a floor-to-ceiling window, city below. Last shot is his face reflected in the glass. Tagged a coffee brand."></textarea>
+      <label>Rebuild for</label>
+      <select id="d-target"><option value="maq">maq.ai</option><option value="myran">Myran client</option></select>
+      <button class="btn btn-gold btn-lg btn-full" style="margin-top:14px;" onclick="decodeReel()">🔍 DECODE & BUILD</button>
+    </div>
+    <div class="decoder-output" id="d-output">
+      <div style="color:var(--muted);font-size:12px;text-align:center;padding:40px 0;">
+        Describe a reel and click DECODE to get the full breakdown + prompts.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VISUAL TECHNIQUES ═══ -->
+<div class="tab-pane" id="tab-techniques">
+  <div class="section-title">VISUAL TECHNIQUES LIBRARY</div>
+  <div class="section-sub">Camera moves, arc structures, lighting — reference for every film</div>
+
+  <h3 style="font-size:18px;margin-bottom:14px;">Camera Moves</h3>
+  <div class="technique-grid">
+    <div class="technique-card"><div class="tc-name">Slow Push-In</div><div class="tc-desc">Camera moves toward subject. Creates focus, tension, or revelation. Best for: emotion beats, close-ups.</div></div>
+    <div class="technique-card"><div class="tc-name">Static Locked-Off</div><div class="tc-desc">Camera doesn't move. Subject does. Creates stillness, control, elegance. Best for: product moments, posed shots.</div></div>
+    <div class="technique-card"><div class="tc-name">Slow Dolly</div><div class="tc-desc">Smooth lateral or forward movement. Creates cinema feel. Best for: establishing shots, corridor walks.</div></div>
+    <div class="technique-card"><div class="tc-name">Handheld Tracking</div><div class="tc-desc">Camera follows subject, slight shake. Creates energy, realism. Best for: walking scenes, morning routines.</div></div>
+    <div class="technique-card"><div class="tc-name">Overhead / Bird's Eye</div><div class="tc-desc">Looking straight down. Creates pattern, isolation, graphic quality. Best for: coffee tables, desk setups, prayer.</div></div>
+    <div class="technique-card"><div class="tc-name">Low Angle Up</div><div class="tc-desc">Camera looks up at subject. Creates power, dominance, hero moment. Best for: gym, standing shots, arrival.</div></div>
+    <div class="technique-card"><div class="tc-name">Pan Left to Right</div><div class="tc-desc">Camera rotates horizontally. Creates reveal, exploration. Best for: environment reveals, panoramic.</div></div>
+    <div class="technique-card"><div class="tc-name">Tilt Up Reveal</div><div class="tc-desc">Camera tilts from feet/object to face. Creates anticipation, identity reveal. Best for: getting dressed, standing up.</div></div>
+    <div class="technique-card"><div class="tc-name">Rack Focus</div><div class="tc-desc">Focus shifts from one element to another. Creates depth, attention direction. Best for: brand to face transitions.</div></div>
+    <div class="technique-card"><div class="tc-name">Steadicam Follow</div><div class="tc-desc">Smooth floating follow. Creates fluidity, dreamlike quality. Best for: walking through spaces.</div></div>
+    <div class="technique-card"><div class="tc-name">Whip Pan</div><div class="tc-desc">Fast horizontal camera movement. Creates energy, transition. Best for: location changes, time jumps.</div></div>
+    <div class="technique-card"><div class="tc-name">Zoom (Slow)</div><div class="tc-desc">Lens zooms in without camera moving. Creates unease, focus, fashion film feel. Best for: face close-ups.</div></div>
+  </div>
+
+  <hr class="sep">
+  <h3 style="font-size:18px;margin-bottom:14px;">Arc Structures</h3>
+  <div class="grid-2">
+    <div class="card"><div class="card-label">Standard Arc</div><div class="card-desc" style="line-height:2;">Beat 1 (0-8s): World established — atmosphere, no character or back to camera<br>Beat 2 (9-22s): The moment — character interacts with world + brand<br>Beat 3 (23-30s): Emotion lands — close-up, presence, no action</div></div>
+    <div class="card"><div class="card-label">Reverse Reveal</div><div class="card-desc" style="line-height:2;">Beat 1: Start on face (emotion). Viewer feels before they see context.<br>Beat 2: Pull back to reveal world. Brand visible in environment.<br>Beat 3: Wide shot. Full picture. Feeling of scale + solitude.</div></div>
+    <div class="card"><div class="card-label">Object-Led</div><div class="card-desc" style="line-height:2;">Beat 1: Camera follows an object — cup, key, jacket, watch.<br>Beat 2: Object moves through spaces, tells a story on its own.<br>Beat 3: Character appears at the very end. Object is theirs.</div></div>
+    <div class="card"><div class="card-label">Two-Location Cut</div><div class="card-desc" style="line-height:2;">Beat 1: Interior — warm, private, intimate. Slow pace.<br>Beat 2: Cut to exterior — movement, cool tones. Energy shifts.<br>Beat 3: Brand bridges both worlds. Same character, different energy.</div></div>
+    <div class="card"><div class="card-label">Texture Film</div><div class="card-desc" style="line-height:2;">No character. Pure close-ups of surfaces, materials, light.<br>Brand is one of the textures. Fabric, metal, liquid, wood.<br>Creates ASMR-like visual quality. Hypnotic.</div></div>
+    <div class="card"><div class="card-label">Day-in-Life Montage</div><div class="card-desc" style="line-height:2;">Multiple micro-moments across a full day.<br>2-3 seconds each. Fast cuts but slow shots.<br>Creates a sense of fullness, routine, discipline.</div></div>
+  </div>
+
+  <hr class="sep">
+  <h3 style="font-size:18px;margin-bottom:14px;">Lighting & Color</h3>
+  <div class="grid-3">
+    <div class="card"><div class="card-label">Dawn / Fajr</div><div class="card-desc">Soft blue transitioning to warm amber. Peaceful. Spiritual. Low contrast, gentle shadows.</div></div>
+    <div class="card"><div class="card-label">Golden Hour</div><div class="card-desc">Warm directional light. Long shadows. Skin glows. Most flattering. Aspirational feel.</div></div>
+    <div class="card"><div class="card-label">Blue Hour</div><div class="card-desc">Cool steel-blue tones before sunrise. Moody, cinematic. Creates isolation, focus.</div></div>
+    <div class="card"><div class="card-label">Tungsten Interior</div><div class="card-desc">Warm orange-yellow indoor light. Intimate. Hotel rooms, apartments. Mixed with window daylight.</div></div>
+    <div class="card"><div class="card-label">Harsh Midday</div><div class="card-desc">High contrast, strong shadows. Urban, raw. Streetwear energy. Not flattering — intentionally edgy.</div></div>
+    <div class="card"><div class="card-label">Night / City</div><div class="card-desc">Neon reflections, wet streets, mixed temp. Urban energy. Movement. Never over-saturated.</div></div>
+  </div>
+</div>
+
+<!-- ═══ PROMPT TEMPLATES ═══ -->
+<div class="tab-pane" id="tab-prompts">
+  <div class="section-title">PROMPT TEMPLATES</div>
+  <div class="section-sub">Ready-to-use prompts for your full production stack</div>
+
+  <h3 style="font-size:18px;margin-bottom:14px;">Nano Banana Pro — Start Frames</h3>
+  <div class="grid-2">
+    <div class="prompt-output"><span class="prompt-label">HOTEL MORNING</span>
+A South Asian man in his late twenties with dark curly hair and structured beard, wearing a white linen shirt, standing at a floor-to-ceiling window in a luxury hotel room, back slightly to camera, looking out at a city skyline. Soft diffused morning light, golden hour warmth, minimal interior visible, 50mm lens feel, cinematic still, shallow depth of field, muted earth tones, photorealistic.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('HOTEL MORNING\n',''))">Copy</button></div>
+    <div class="prompt-output"><span class="prompt-label">GYM DAWN</span>
+A South Asian man, mid-20s, dark curly hair, structured athletic beard, shirtless with grey joggers, standing in a dimly lit gym, chalk on hands, barbell rack behind. Pre-dawn blue light from high windows, warm tungsten gym lights creating mixed temperature. 35mm lens, shallow DOF, cinematic grain, photorealistic, raw intensity.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('GYM DAWN\n',''))">Copy</button></div>
+    <div class="prompt-output"><span class="prompt-label">DRIVING</span>
+Close-up of a man's hands on a leather steering wheel, a luxury watch visible on the left wrist. Blurred highway visible through windshield. Afternoon golden light streaming in, warm tones, slight motion blur outside, film grain, 50mm lens feel, cinematic, shallow depth of field.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('DRIVING\n',''))">Copy</button></div>
+    <div class="prompt-output"><span class="prompt-label">COFFEE MOMENT</span>
+A South Asian man sitting at a marble café table, picking up a ceramic espresso cup with both hands. The cup is centered in frame, steam faintly rising. Morning light from the left, clean shadow on table, shallow depth of field. Quiet, unhurried mood. 50mm lens, muted warm tones, photorealistic.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('COFFEE MOMENT\n',''))">Copy</button></div>
+  </div>
+
+  <hr class="sep">
+  <h3 style="font-size:18px;margin-bottom:14px;">Higgsfield Cinema Studio 2.5 — Video Prompts</h3>
+  <p class="text-muted" style="font-size:11px;margin-bottom:14px;">Keep video prompts SHORT. The tool reads the start frame. Your prompt directs movement and feeling only.</p>
+  <div class="grid-2">
+    <div class="prompt-output"><span class="prompt-label">WINDOW SCENE</span>
+Slow push-in. The man stands at the window motionless, city lights visible below. Quiet, cinematic, no dialogue. Subtle breathing motion only. 50mm.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('WINDOW SCENE\n',''))">Copy</button></div>
+    <div class="prompt-output"><span class="prompt-label">COFFEE PICKUP</span>
+Static locked-off shot. He lifts the espresso cup slowly, steam rising faintly. Warm, unhurried. No camera movement. Natural hand motion.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('COFFEE PICKUP\n',''))">Copy</button></div>
+    <div class="prompt-output"><span class="prompt-label">CORRIDOR WALK</span>
+Handheld tracking shot. He walks through a hotel corridor, jacket over one shoulder. Confident, fluid motion. Shallow depth of field. Warm light.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('CORRIDOR WALK\n',''))">Copy</button></div>
+    <div class="prompt-output"><span class="prompt-label">WATCH FOCUS</span>
+Rack focus from the watch on his wrist to his face in soft background bokeh. Slow, deliberate. 50mm. Natural wrist movement.
+<button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText.replace('Copy','').trim().replace('WATCH FOCUS\n',''))">Copy</button></div>
+  </div>
+  <div class="note-box" style="margin-top:14px;"><strong>3 Reference Slots in Cinema Studio 2.5:</strong><br>Slot 1 → Character reference sheet (face/identity lock)<br>Slot 2 → Location reference sheet (environment consistency)<br>Slot 3 → Brand prop reference (product in scene)</div>
+</div>
+
+<!-- ═══ ANTI-REPEAT ═══ -->
+<div class="tab-pane" id="tab-antirepeat">
+  <div class="section-title">ANTI-REPEAT CHECKER</div>
+  <div class="section-sub">Check your last 3 posts to avoid repetition</div>
+  <div class="anti-repeat-grid" id="ar-grid"></div>
+  <div id="ar-analysis"></div>
+</div>
+
+</div><!-- /os-main -->
+
+<script src="../js/maq-os.js"></script>
+<script>
+// ── State ──
+let currentStep = 0;
+let frameData = { emotion: '', pillar: '', time: '', setting: '', brand: '', scene: '' };
+
+// ── Wizard Navigation ──
+function goStep(n) {
+  currentStep = n;
+  document.querySelectorAll('.wizard-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.wizard-step').forEach((s, i) => {
+    s.classList.remove('active');
+    if (i < n) s.classList.add('completed');
+    else s.classList.remove('completed');
+  });
+  document.getElementById('step-' + n).classList.add('active');
+  document.querySelectorAll('.wizard-step')[n].classList.add('active');
+  if (n === 3) generatePrompts();
+  if (n === 4) updateSummary();
+}
+
+function selectEmotion(el) {
+  document.querySelectorAll('.emotion-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  frameData.emotion = el.dataset.emotion;
+}
+function selectPillar(el) {
+  document.querySelectorAll('.pillar-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  frameData.pillar = el.dataset.pillar;
+}
+
+function updateArcLabels() {
+  const v = document.getElementById('a-structure').value;
+  const labels = {
+    standard: ['World established. Pure atmosphere.', 'The moment. Character + brand naturally.', 'Emotion lands. Close-up. Presence.'],
+    reverse: ['Start on face/emotion. Viewer feels first.', 'Pull back to reveal world + brand.', 'Wide shot. Full picture. Scale + solitude.'],
+    object: ['Camera follows object. No character.', 'Object moves through spaces, tells story.', 'Character appears at end. Object is theirs.'],
+    twolocation: ['Interior — warm, private, intimate.', 'Cut to exterior — movement, cool tones.', 'Brand bridges both worlds.'],
+    texture: ['Pure close-ups. Surfaces. Materials.', 'Textures in motion. Light plays.', 'Brand is one of the textures.'],
+  };
+  const l = labels[v] || labels.standard;
+  document.getElementById('arc-time-1').textContent = l[0];
+  document.getElementById('arc-time-2').textContent = l[1];
+  document.getElementById('arc-time-3').textContent = l[2];
+}
+
+// ── Prompt Generator ──
+function generatePrompts() {
+  const emotion = frameData.emotion || 'aspiration';
+  const pillar = frameData.pillar || 'Discipline';
+  const time = document.getElementById('f-time').value || 'Morning golden hour';
+  const setting = document.getElementById('f-setting').value || 'Interior — hotel/penthouse';
+  const brand = document.getElementById('f-brand').value || 'None';
+  const scene = document.getElementById('f-scene').value || 'Standing at a window looking out at the city.';
+  const cam = document.getElementById('a-cam1').value || 'Slow push-in';
+  const color = document.getElementById('a-color').value || 'Muted earth tones';
+  const beat1 = document.getElementById('a-beat1').value || '';
+  const beat2 = document.getElementById('a-beat2').value || '';
+  const beat3 = document.getElementById('a-beat3').value || '';
+  const structure = document.getElementById('a-structure').value;
+
+  const charDesc = 'A South Asian man in his mid-20s with dark curly hair and structured beard, athletic build, calm intense expression';
+  const lensMap = { 'Slow push-in': '50mm', 'Static locked-off': '50mm', 'Slow dolly': '35mm', 'Handheld tracking': '35mm', 'Overhead / bird\'s eye': '24mm', 'Low angle up': '35mm', 'Pan left to right': '35mm', 'Tilt up reveal': '50mm', 'Rack focus': '85mm', 'Steadicam follow': '35mm' };
+  const lens = lensMap[cam] || '50mm';
+
+  // Nano Banana Pro prompt
+  const nbPrompt = `${charDesc}, ${scene} ${setting.replace('Interior — ','').replace('Exterior — ','')}. ${time} lighting, ${color}, ${lens} lens feel, cinematic still frame, shallow depth of field, photorealistic, Sony FX6 aesthetic.${brand !== 'None' ? ' ' + brand + ' product visible naturally in scene.' : ''}`;
+
+  // Higgsfield prompt
+  const hfPrompt = `${cam}. ${scene.replace(/\.$/, '')}. ${color}, cinematic, ${time.toLowerCase()} atmosphere. Natural subtle motion only. ${lens} lens. No exaggeration.`;
+
+  // Kling prompt
+  const klingPrompt = `${cam.toLowerCase()} camera movement. ${beat2 || scene} Subtle, realistic motion. ${time.toLowerCase()} atmosphere. ${color}. Cinematic pace, no exaggerated AI motion.`;
+
+  const output = document.getElementById('prompts-output');
+  output.innerHTML = `
+    <div class="prompt-output" style="margin-bottom:14px;">
+      <span class="prompt-label">NANO BANANA PRO — START FRAME</span>
+${nbPrompt}
+      <button class="copy-btn" onclick="MAQOS.copy(\`${nbPrompt.replace(/`/g,"'")}\`)">Copy</button>
+    </div>
+    <div class="prompt-output" style="margin-bottom:14px;">
+      <span class="prompt-label">HIGGSFIELD CINEMA STUDIO 2.5 — VIDEO</span>
+${hfPrompt}
+
+Reference Slots:
+→ Slot 1: Character reference sheet (face lock)
+→ Slot 2: Location reference sheet (${setting})
+→ Slot 3: ${brand !== 'None' ? brand + ' product reference' : 'Not used — no brand prop'}
+      <button class="copy-btn" onclick="MAQOS.copy(\`${hfPrompt.replace(/`/g,"'")}\`)">Copy</button>
+    </div>
+    <div class="prompt-output" style="margin-bottom:14px;">
+      <span class="prompt-label">KLING 3.0 — MOTION</span>
+${klingPrompt}
+      <button class="copy-btn" onclick="MAQOS.copy(\`${klingPrompt.replace(/`/g,"'")}\`)">Copy</button>
+    </div>
+    <div class="note-box"><strong>Production Order:</strong> 1) Generate start frame in Nano Banana Pro → 2) Use as input in Cinema Studio 2.5 with 3 reference slots → 3) Use Kling for additional motion if needed → 4) Edit in CapCut/DaVinci</div>
+  `;
+
+  // Store for summary
+  frameData.nbPrompt = nbPrompt;
+  frameData.hfPrompt = hfPrompt;
+  frameData.klingPrompt = klingPrompt;
+  frameData.time = time;
+  frameData.setting = setting;
+  frameData.brand = brand;
+  frameData.scene = scene;
+  frameData.cam = cam;
+  frameData.color = color;
+}
+
+function updateSummary() {
+  const el = document.getElementById('e-summary-content');
+  el.innerHTML = `
+    <strong style="color:var(--accent);">PILLAR:</strong> ${frameData.pillar || '—'}<br>
+    <strong style="color:var(--accent);">EMOTION:</strong> ${frameData.emotion || '—'}<br>
+    <strong style="color:var(--accent);">TIME:</strong> ${frameData.time || '—'}<br>
+    <strong style="color:var(--accent);">SETTING:</strong> ${frameData.setting || '—'}<br>
+    <strong style="color:var(--accent);">BRAND:</strong> ${frameData.brand || 'None'}<br>
+    <strong style="color:var(--accent);">CAMERA:</strong> ${frameData.cam || '—'}<br>
+    <strong style="color:var(--accent);">COLOR:</strong> ${frameData.color || '—'}<br>
+    <strong style="color:var(--accent);">SCENE:</strong> ${frameData.scene || '—'}<br>
+  `;
+}
+
+function saveToContentLog() {
+  const caption = document.getElementById('e-caption').value;
+  MAQOS.add(MAQOS.KEYS.CONTENT_LOG, {
+    date: MAQOS.today(),
+    pillar: frameData.pillar,
+    scene: frameData.scene,
+    emotion: frameData.emotion,
+    cameraMove: frameData.cam,
+    timeOfDay: frameData.time,
+    colorTemp: frameData.color,
+    brand: frameData.brand,
+    caption: caption,
+    status: 'planned',
+    nbPrompt: frameData.nbPrompt,
+    hfPrompt: frameData.hfPrompt,
+  });
+  MAQOS.toast('Saved to content log!');
+}
+
+// ── Reel Decoder ──
+function decodeReel() {
+  const input = document.getElementById('d-input').value;
+  const target = document.getElementById('d-target').value;
+  if (!input) return MAQOS.toast('Describe the reel first', 'warning');
+
+  const charDesc = 'A South Asian man in his mid-20s with dark curly hair and structured beard, athletic build, calm intense expression';
+  const output = document.getElementById('d-output');
+  output.innerHTML = `
+    <div class="decoder-section"><div class="decoder-label">DECODED — ORIGINAL REEL</div>
+    <div style="color:var(--text2);font-size:12px;line-height:1.8;background:var(--bg);padding:14px;border:1px solid var(--border);margin-bottom:8px;">${input}</div></div>
+
+    <div class="decoder-section"><div class="decoder-label">FEEL — EMOTION ANALYSIS</div>
+    <p style="color:var(--muted);font-size:12px;">Analyze the dominant emotion in this reel. What does the viewer feel? Aspiration, freedom, intimacy, power, pleasure, or identity.</p></div>
+
+    <div class="decoder-section"><div class="decoder-label">ARC — 3-BEAT STRUCTURE</div>
+    <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;">
+      <div style="background:var(--bg);border:1px solid var(--border);padding:12px;font-size:11px;"><strong style="color:var(--accent);">Beat 1 (0-8s)</strong><br>Identify the establishing shot / world setup</div>
+      <div style="background:var(--bg);border:1px solid var(--border);padding:12px;font-size:11px;"><strong style="color:var(--accent);">Beat 2 (9-22s)</strong><br>Identify the core moment + brand integration</div>
+      <div style="background:var(--bg);border:1px solid var(--border);padding:12px;font-size:11px;"><strong style="color:var(--accent);">Beat 3 (23-30s)</strong><br>Identify the emotional payoff / final shot</div>
+    </div></div>
+
+    <div class="decoder-section"><div class="decoder-label">YOUR VERSION — ${target === 'maq' ? 'MAQ.AI' : 'MYRAN CLIENT'}</div>
+    <div class="prompt-output">
+      <span class="prompt-label">NANO BANANA PRO</span>
+${charDesc}, recreating the scene described above. Adapted for maq.ai aesthetic. Sony FX6, 50mm lens, shallow DOF, muted earth tones, photorealistic. Cinematic still frame.
+      <button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText)">Copy</button>
+    </div>
+    <div class="prompt-output">
+      <span class="prompt-label">HIGGSFIELD 2.5</span>
+Slow cinematic camera movement. Scene adapted from reel reference. Natural subtle motion, realistic. 50mm lens. Muted color grade. No exaggeration.
+
+Slots: 1→Character sheet  2→Location ref  3→Brand prop (if applicable)
+      <button class="copy-btn" onclick="MAQOS.copy(this.parentElement.innerText)">Copy</button>
+    </div></div>
+
+    <div class="note-box"><strong>Next step:</strong> Customize these prompts with specific scene details from the decoded reel. The templates above give you structure — fill in the specifics from the original reel's visual language.</div>
+  `;
+}
+
+// ── Anti-Repeat ──
+function loadAntiRepeat() {
+  const data = MAQOS.getAntiRepeatData();
+  const grid = document.getElementById('ar-grid');
+  grid.innerHTML = `
+    <div class="ar-card"><div class="ar-label">Last 3 Camera Moves</div><div class="ar-items">${data.lastCameraMoves.length ? data.lastCameraMoves.map(m => '→ ' + m).join('<br>') : 'No data yet'}</div></div>
+    <div class="ar-card"><div class="ar-label">Last 3 Times of Day</div><div class="ar-items">${data.lastTimesOfDay.length ? data.lastTimesOfDay.map(m => '→ ' + m).join('<br>') : 'No data yet'}</div></div>
+    <div class="ar-card"><div class="ar-label">Last 3 Color Temps</div><div class="ar-items">${data.lastColorTemps.length ? data.lastColorTemps.map(m => '→ ' + m).join('<br>') : 'No data yet'}</div></div>
+    <div class="ar-card"><div class="ar-label">Last 3 Brand Categories</div><div class="ar-items">${data.lastBrands.length ? data.lastBrands.map(m => '→ ' + m).join('<br>') : 'No data yet'}</div></div>
+  `;
+
+  const analysis = document.getElementById('ar-analysis');
+  if (data.lastCameraMoves.length >= 2) {
+    const camRepeat = data.lastCameraMoves[0] === data.lastCameraMoves[1];
+    const timeRepeat = data.lastTimesOfDay[0] === data.lastTimesOfDay[1];
+    let warnings = [];
+    if (camRepeat) warnings.push('⚠ Same camera move used twice in a row — switch it up');
+    if (timeRepeat) warnings.push('⚠ Same time of day twice — try a different hour');
+    analysis.innerHTML = warnings.length ?
+      warnings.map(w => `<div class="note-box" style="border-left-color:var(--danger);background:rgba(224,90,90,0.05);"><strong style="color:var(--danger);">${w}</strong></div>`).join('') :
+      '<div class="note-box green"><strong>✓ No repetition detected.</strong> Your last 3 posts are visually diverse.</div>';
+  } else {
+    analysis.innerHTML = '<div class="note-box blue"><strong>Not enough data yet.</strong> Publish 3+ pieces to enable anti-repeat analysis.</div>';
+  }
+}
+
+// Load anti-repeat on tab switch
+document.querySelector('[onclick*="antirepeat"]').addEventListener('click', loadAntiRepeat);
+</script>
+</body>
+</html>

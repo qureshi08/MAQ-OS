@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAQ OS — Agency Finance Tracker</title>
+<link rel="stylesheet" href="../css/maq-os.css">
+<style>
+  .back-link { color: var(--muted); font-size: 11px; text-decoration: none; letter-spacing: 2px; }
+  .back-link:hover { color: var(--accent); }
+  .goal-bar-wrap { background: var(--surface); border: 1px solid var(--border); padding: 24px; margin-bottom: 20px; }
+  .goal-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+  .goal-amount { font-family: var(--display); font-size: 48px; letter-spacing: 3px; color: var(--accent); }
+  .goal-target { font-size: 12px; color: var(--muted); }
+  .goal-bar { height: 8px; background: var(--border); position: relative; overflow: hidden; }
+  .goal-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.6s ease; }
+  .goal-pct { font-size: 11px; color: var(--green); margin-top: 6px; text-align: right; }
+
+  .rev-form { background: var(--surface); border: 1px solid var(--border); padding: 24px; margin-bottom: 20px;}
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px;}
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;}
+
+  .budget-calc { background: var(--surface2); border: 1px solid var(--border); padding: 24px; }
+  .budget-result { background: var(--bg); border: 1px solid var(--accent); padding: 20px; margin-top: 14px; }
+  .budget-result-val { font-family: var(--display); font-size: 36px; color: var(--accent); }
+  
+  .badge-NotPaid { border-color: var(--danger); color: var(--danger); background: rgba(224,90,90,0.1); }
+  .badge-Paid { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+  .badge-Open { border-color: var(--muted); color: var(--text); background: var(--surface2); }
+
+  .top-action-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .directory-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  @media (max-width: 900px) { 
+    .form-row-3, .form-row-2, .directory-lists { grid-template-columns: 1fr; } 
+  }
+</style>
+</head>
+<body>
+
+<div class="os-header">
+  <a class="os-logo" href="../index.html">MAQ OS <span class="os-ver">FINANCE TRACKER</span></a>
+  <a href="../index.html" class="back-link">← COMMAND CENTER</a>
+</div>
+
+<div class="os-nav">
+  <div class="os-nav-inner">
+    <span class="nav-group-label gold">FINANCE</span>
+    <button class="nav-tab active" onclick="MAQOS.switchTab('dashboard',this);loadDashboard()">Dashboard</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('incomes',this);loadIncomes()">Incomes</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('expenses',this);loadExpenses()">Expenses</button>
+    <div class="nav-sep"></div>
+    <span class="nav-group-label blue">PEOPLE</span>
+    <button class="nav-tab" onclick="MAQOS.switchTab('directory',this);loadDirectory()">Directory</button>
+    <div class="nav-sep"></div>
+    <span class="nav-group-label green">TOOLS</span>
+    <button class="nav-tab" onclick="MAQOS.switchTab('budget',this);calcBudget()">Budget Calculator</button>
+    <button class="nav-tab" onclick="MAQOS.switchTab('simulator',this);updateRevSim()">Revenue Simulator</button>
+  </div>
+</div>
+
+<div class="os-main">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="tab-pane active" id="tab-dashboard">
+  <div class="section-title">AGENCY P&L OVERVIEW</div>
+  <div class="section-sub" id="dash-month-label">Analyzing Data...</div>
+
+  <div class="goal-bar-wrap" id="goal-section"></div>
+
+  <div class="grid-4" id="dash-stats"></div>
+
+  <hr class="sep">
+  <div class="grid-2">
+    <div>
+        <div class="card-label" style="margin-bottom:12px;">RECENT INCOMES</div>
+        <table class="data-table">
+            <thead><tr><th>Income</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="dash-recent-incomes"></tbody>
+        </table>
+    </div>
+    <div>
+        <div class="card-label" style="margin-bottom:12px;">RECENT EXPENSES</div>
+        <table class="data-table">
+            <thead><tr><th>Expense</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="dash-recent-expenses"></tbody>
+        </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INCOMES ═══ -->
+<div class="tab-pane" id="tab-incomes">
+  <div class="top-action-bar">
+      <div>
+          <div class="section-title">INCOMES</div>
+          <div class="section-sub">Tracks all incoming money to the business</div>
+      </div>
+      <button class="btn btn-gold" onclick="toggleForm('income-form')">+ New Income</button>
+  </div>
+
+  <div class="rev-form" id="income-form" style="display:none;">
+    <div class="card-label" style="margin-bottom:12px;color:var(--accent);">LOG NEW INCOME</div>
+    <div class="form-row-3">
+      <div><label>Income Name</label><input type="text" id="inc-name" placeholder="e.g. Basic Higgsfield"></div>
+      <div><label>Amount</label><input type="number" id="inc-amount" placeholder="e.g. 25000"></div>
+      <div>
+        <label>Currency</label>
+        <select id="inc-curr"><option value="PKR">PKR (₨)</option><option value="USD">USD ($)</option></select>
+      </div>
+    </div>
+    <div class="form-row-3">
+      <div><label>Status</label><select id="inc-status"><option value="Paid">Paid</option><option value="Not Paid">Not Paid</option></select></div>
+      <div><label>Date</label><input type="date" id="inc-date"></div>
+      <div><label>Client</label><input type="text" id="inc-client" placeholder="e.g. Umber Saaed" list="client-list"></div>
+    </div>
+    <div class="form-row-3">
+        <div><label>Payment Type</label><select id="inc-type"><option>Advance Payment</option><option>Investments</option><option>Retainer</option><option>Project Completion</option></select></div>
+        <div><label>Category</label><select id="inc-cat"><option>Services</option><option>Investments</option><option>Software</option><option>Other</option></select></div>
+        <div><label>Invoice URL</label><input type="text" id="inc-invoice" placeholder="Link to invoice"></div>
+    </div>
+    <button class="btn btn-gold btn-lg btn-full" style="margin-top:18px;" onclick="logIncome()">SAVE INCOME ENTRY</button>
+  </div>
+
+  <table class="data-table">
+    <thead>
+        <tr><th>Status</th><th>Income Name</th><th>Amount</th><th>Date</th><th>Type</th><th>Category</th><th>Client</th><th></th></tr>
+    </thead>
+    <tbody id="incomes-body"></tbody>
+    <tfoot>
+        <tr>
+            <th colspan="2" style="text-align:right;">TOTAL:</th>
+            <th colspan="6" id="incomes-total-footer" style="color:var(--accent); font-family:var(--display); font-size:16px;">₨ 0</th>
+        </tr>
+    </tfoot>
+  </table>
+  
+  <datalist id="client-list"></datalist>
+</div>
+
+<!-- ═══ EXPENSES ═══ -->
+<div class="tab-pane" id="tab-expenses">
+  <div class="top-action-bar">
+      <div>
+          <div class="section-title">EXPENSES</div>
+          <div class="section-sub">Tracks all business expenses</div>
+      </div>
+      <button class="btn btn-gold" onclick="toggleForm('expense-form')">+ New Expense</button>
+  </div>
+
+  <div class="rev-form" id="expense-form" style="display:none;">
+    <div class="card-label" style="margin-bottom:12px;color:var(--accent);">LOG NEW EXPENSE</div>
+    <div class="form-row-3">
+      <div><label>Expense Name</label><input type="text" id="exp-name" placeholder="e.g. Ultimate Plan"></div>
+      <div><label>Amount</label><input type="number" id="exp-amount" placeholder="e.g. 15000"></div>
+      <div>
+        <label>Currency</label>
+        <select id="exp-curr"><option value="PKR">PKR (₨)</option><option value="USD">USD ($)</option></select>
+      </div>
+    </div>
+    <div class="form-row-3">
+      <div><label>Status</label><select id="exp-status"><option value="Paid">Paid</option><option value="Open">Open</option><option value="Not Paid">Not Paid</option></select></div>
+      <div><label>Date</label><input type="date" id="exp-date"></div>
+      <div><label>Vendor</label><input type="text" id="exp-vendor" placeholder="e.g. HIGGSFIELD INC" list="vendor-list"></div>
+    </div>
+    <div class="form-row-2">
+        <div><label>Category</label><select id="exp-cat"><option>Software Subscription</option><option>Hardware</option><option>Marketing</option><option>Operations</option></select></div>
+        <div><label>Receipt URL</label><input type="text" id="exp-receipt" placeholder="Link to receipt"></div>
+    </div>
+    <button class="btn btn-gold btn-lg btn-full" style="margin-top:18px;" onclick="logExpense()">SAVE EXPENSE ENTRY</button>
+  </div>
+
+  <table class="data-table">
+    <thead>
+        <tr><th>Status</th><th>Expense Name</th><th>Amount</th><th>Date</th><th>Category</th><th>Vendor</th><th></th></tr>
+    </thead>
+    <tbody id="expenses-body"></tbody>
+    <tfoot>
+        <tr>
+            <th colspan="2" style="text-align:right;">TOTAL:</th>
+            <th colspan="5" id="expenses-total-footer" style="color:var(--danger); font-family:var(--display); font-size:16px;">₨ 0</th>
+        </tr>
+    </tfoot>
+  </table>
+  
+  <datalist id="vendor-list"></datalist>
+</div>
+
+<!-- ═══ DIRECTORY ═══ -->
+<div class="tab-pane" id="tab-directory">
+  <div class="section-title">DIRECTORY</div>
+  <div class="section-sub">Clients and Vendors Database</div>
+  
+  <div class="directory-lists">
+      <!-- Clients -->
+      <div>
+          <div class="top-action-bar">
+            <h3 style="margin: 0;">CLIENTS</h3>
+            <button class="btn btn-outline" onclick="toggleForm('client-form')">+ Add Client</button>
+          </div>
+          
+          <div class="rev-form" id="client-form" style="display:none; padding:16px; margin-bottom:14px;">
+              <div class="form-row-2">
+                  <div><label>Name</label><input type="text" id="cli-name"></div>
+                  <div><label>Email</label><input type="text" id="cli-email"></div>
+              </div>
+              <div><label>Phone</label><input type="text" id="cli-phone" style="margin-bottom:14px;"></div>
+              <button class="btn btn-outline btn-full" onclick="saveClient()">Save Client</button>
+          </div>
+
+          <table class="data-table">
+            <thead><tr><th>Client Name</th><th>Email</th><th>Total Incomes</th></tr></thead>
+            <tbody id="clients-body"></tbody>
+          </table>
+      </div>
+      
+      <!-- Vendors -->
+      <div>
+          <div class="top-action-bar">
+            <h3 style="margin: 0; color:var(--blue);">VENDORS</h3>
+            <button class="btn btn-outline" onclick="toggleForm('vendor-form')">+ Add Vendor</button>
+          </div>
+          
+          <div class="rev-form" id="vendor-form" style="display:none; padding:16px; margin-bottom:14px;">
+              <div class="form-row-2">
+                  <div><label>Name</label><input type="text" id="ven-name"></div>
+                  <div><label>Email</label><input type="text" id="ven-email"></div>
+              </div>
+              <div><label>Phone</label><input type="text" id="ven-phone" style="margin-bottom:14px;"></div>
+              <button class="btn btn-outline btn-full" onclick="saveVendor()">Save Vendor</button>
+          </div>
+
+          <table class="data-table">
+            <thead><tr><th>Vendor Name</th><th>Email</th><th>Total Expenses</th></tr></thead>
+            <tbody id="vendors-body"></tbody>
+          </table>
+      </div>
+  </div>
+</div>
+
+<!-- ═══ BUDGET CALCULATOR ═══ -->
+<div class="tab-pane" id="tab-budget">
+  <div class="section-title">BUDGET CALCULATOR</div>
+  <div class="section-sub">Estimate project pricing based on scope</div>
+  <div class="grid-2">
+    <div class="budget-calc">
+      <div class="slider-row"><div class="slider-label"><span>Garments</span><span id="bc-garm-lbl">5</span></div><input type="range" min="1" max="50" value="5" id="bc-garm" oninput="calcBudget()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Stills / Garment</span><span id="bc-stills-lbl">3</span></div><input type="range" min="1" max="10" value="3" id="bc-stills" oninput="calcBudget()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Videos / Garment</span><span id="bc-vids-lbl">1</span></div><input type="range" min="0" max="4" value="1" id="bc-vids" oninput="calcBudget()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Project Type</span></div>
+        <select id="bc-type" onchange="calcBudget()"><option value="trial">Trial</option><option value="actual" selected>Actual</option></select></div>
+      <div class="slider-row"><div class="slider-label"><span>Client Market</span></div>
+        <select id="bc-market" onchange="calcBudget()"><option value="pk">Pakistan (PKR)</option><option value="usd">International (USD)</option></select></div>
+    </div>
+    <div>
+      <div class="budget-result" id="bc-result"></div>
+      <div class="note-box" style="margin-top:14px;"><strong>Pricing Reference:</strong><br>Still (trial): ₨5,000 | Still (actual): ₨7,000<br>Video (trial): ₨10,000 | Video (actual): ₨14,000<br>Target margin: 70%+</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ REVENUE SIMULATOR ═══ -->
+<div class="tab-pane" id="tab-simulator">
+  <div class="section-title">REVENUE SIMULATOR</div>
+  <div class="section-sub">Model different scenarios to hit ₨1M/month</div>
+  <div class="grid-2">
+    <div class="budget-calc">
+      <div class="slider-row"><div class="slider-label"><span>Retainer Clients</span><span id="rs-ret" style="color:var(--green)">3</span></div><input type="range" min="0" max="10" value="3" id="sl-rs-ret" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Avg Retainer (₨K)</span><span id="rs-retval" style="color:var(--green)">150</span></div><input type="range" min="80" max="400" value="150" step="10" id="sl-rs-retval" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Campaigns / Month</span><span id="rs-camp">3</span></div><input type="range" min="0" max="10" value="3" id="sl-rs-camp" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Avg Campaign (₨K)</span><span id="rs-campval">130</span></div><input type="range" min="90" max="700" value="130" step="10" id="sl-rs-campval" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Trial / Garment Jobs</span><span id="rs-garm">5</span></div><input type="range" min="0" max="20" value="5" id="sl-rs-garm" oninput="updateRevSim()"></div>
+      <div class="slider-row"><div class="slider-label"><span>Avg Job Value (₨K)</span><span id="rs-garmval">33</span></div><input type="range" min="20" max="72" value="33" id="sl-rs-garmval" oninput="updateRevSim()"></div>
+    </div>
+    <div>
+      <div class="budget-result"><div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Projected Monthly Revenue</div><div class="budget-result-val" id="rs-total">₨ 0</div></div>
+      <div id="rs-breakdown" style="margin-top:12px;"></div>
+      <div id="rs-verdict" class="note-box" style="margin-top:14px;"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script src="../js/maq-os.js"></script>
+<script>
+// Initialize Dates
+document.getElementById('inc-date').value = MAQOS.today();
+document.getElementById('exp-date').value = MAQOS.today();
+
+function toggleForm(id) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+// ── GET EFFECTIVE PKR VALUE ──
+function getEffectiveAmount(amount, curr) {
+    return curr === 'USD' ? amount * 280 : amount; // Simple 280 conversion
+}
+
+// ── DASHBOARD ──
+function loadDashboard() {
+  const currentMonth = new Date().toISOString().slice(0,7);
+  const monthLabel = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  document.getElementById('dash-month-label').textContent = monthLabel + ' — P&L Performance';
+
+  const incomes = MAQOS.get(MAQOS.KEYS.FINANCES).filter(i => i.month === currentMonth);
+  const expenses = MAQOS.get(MAQOS.KEYS.EXPENSES).filter(e => e.month === currentMonth);
+  
+  const grossRev = incomes.filter(i => i.status === 'Paid').reduce((acc, i) => acc + getEffectiveAmount(Number(i.amount), i.currency), 0);
+  const totalExp = expenses.reduce((acc, e) => acc + getEffectiveAmount(Number(e.amount), e.currency), 0);
+  const netIncome = grossRev - totalExp;
+  
+  const goalPKR = 1000000;
+  const gap = Math.max(0, goalPKR - grossRev);
+  const pct = Math.min(100, Math.round((grossRev / goalPKR) * 100));
+
+  document.getElementById('goal-section').innerHTML = `
+    <div class="goal-header">
+      <div><div class="goal-amount">${MAQOS.formatCurrency(grossRev, 'PKR')}</div><div class="goal-target">Gross Revenue of ₨10,00,000 goal</div></div>
+      <div style="text-align:right;"><div style="font-family:var(--display);font-size:24px;color:${pct>=100?'var(--green)':'var(--danger)'}">${pct}%</div></div>
+    </div>
+    <div class="goal-bar"><div class="goal-bar-fill" style="width:${pct}%"></div></div>
+    <div class="goal-pct">${gap > 0 ? 'Gap: ' + MAQOS.formatCurrency(gap, 'PKR') + ' remaining' : '🎯 GOAL HIT!'}</div>
+  `;
+
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="card"><div class="card-label">Gross Revenue</div><div class="card-value">${MAQOS.formatCurrency(grossRev, 'PKR')}</div></div>
+    <div class="card"><div class="card-label">Total Expenses</div><div class="card-value" style="color:var(--danger)">${MAQOS.formatCurrency(totalExp, 'PKR')}</div></div>
+    <div class="card green"><div class="card-label">Net Profit (Income - Exp)</div><div class="card-value ${netIncome < 0 ? 'text-danger' : 'green'}">${MAQOS.formatCurrency(netIncome, 'PKR')}</div></div>
+    <div class="card"><div class="card-label">Pending Invoices</div><div class="card-value blue">${MAQOS.formatCurrency(incomes.filter(i=>i.status==='Not Paid').reduce((acc, i) => acc + getEffectiveAmount(Number(i.amount), i.currency), 0), 'PKR')}</div></div>
+  `;
+
+  // Recent Tables
+  const recentIncs = MAQOS.get(MAQOS.KEYS.FINANCES).slice(-4).reverse();
+  document.getElementById('dash-recent-incomes').innerHTML = recentIncs.map(i => `
+    <tr><td>${i.name || i.client}</td><td style="color:var(--accent)">${MAQOS.formatCurrency(i.amount, i.currency)}</td>
+    <td><span class="badge badge-${i.status.replace(' ', '')}">${i.status}</span></td><td>${MAQOS.formatDate(i.date)}</td></tr>
+  `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No incomes logged</td></tr>';
+
+  const recentExps = MAQOS.get(MAQOS.KEYS.EXPENSES).slice(-4).reverse();
+  document.getElementById('dash-recent-expenses').innerHTML = recentExps.map(e => `
+    <tr><td>${e.name || e.expenseName}</td><td style="color:var(--danger)">${MAQOS.formatCurrency(e.amount, e.currency)}</td>
+    <td><span class="badge badge-${e.status.replace(' ', '')}">${e.status}</span></td><td>${MAQOS.formatDate(e.date)}</td></tr>
+  `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No expenses logged</td></tr>';
+}
+
+// ── INCOMES ──
+function loadIncomes() {
+  const incomes = MAQOS.get(MAQOS.KEYS.FINANCES).reverse();
+  let totalIncomes = 0;
+  
+  document.getElementById('incomes-body').innerHTML = incomes.map(f => {
+    totalIncomes += getEffectiveAmount(Number(f.amount), f.currency);
+    return `
+    <tr>
+      <td><span class="badge badge-${f.status.replace(' ', '')}">${f.status}</span></td>
+      <td style="color:var(--text)"><b>${f.name || f.client || '—'}</b></td>
+      <td style="color:var(--accent)">${MAQOS.formatCurrency(f.amount, f.currency)}</td>
+      <td>${MAQOS.formatDate(f.date)}</td>
+      <td><span class="badge badge-muted">${f.type || '—'}</span></td>
+      <td><span class="badge badge-muted">${f.category || '—'}</span></td>
+      <td><b style="color:var(--text2)">${f.client || '—'}</b></td>
+      <td><button class="btn btn-danger" style="padding:2px 6px;font-size:9px;" onclick="MAQOS.remove(MAQOS.KEYS.FINANCES,'${f.id}');loadIncomes();">✕</button></td>
+    </tr>
+  `}).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No incomes</td></tr>';
+  
+  document.getElementById('incomes-total-footer').textContent = MAQOS.formatCurrency(totalIncomes, 'PKR');
+  
+  // Update client dropdown
+  const clients = MAQOS.get(MAQOS.KEYS.CLIENTS);
+  document.getElementById('client-list').innerHTML = clients.map(c => `<option value="${c.name}">`).join('');
+}
+
+function logIncome() {
+  const name = document.getElementById('inc-name').value;
+  const amount = document.getElementById('inc-amount').value;
+  if (!name || !amount) return MAQOS.toast('Add name and amount', 'warning');
+  const date = document.getElementById('inc-date').value;
+  const client = document.getElementById('inc-client').value;
+
+  MAQOS.add(MAQOS.KEYS.FINANCES, {
+    name, client,
+    amount: Number(amount),
+    currency: document.getElementById('inc-curr').value,
+    status: document.getElementById('inc-status').value,
+    type: document.getElementById('inc-type').value,
+    category: document.getElementById('inc-cat').value,
+    date, month: date.slice(0, 7),
+    invoiceUrl: document.getElementById('inc-invoice').value
+  });
+  
+  // Auto-add client if missing
+  if(client && !MAQOS.get(MAQOS.KEYS.CLIENTS).some(c => c.name === client)) {
+      MAQOS.add(MAQOS.KEYS.CLIENTS, { name: client, email: '', phone: '' });
+  }
+
+  MAQOS.toast('Income added');
+  document.getElementById('income-form').style.display = 'none';
+  document.getElementById('inc-name').value = '';
+  document.getElementById('inc-amount').value = '';
+  loadIncomes();
+}
+
+// ── EXPENSES ──
+function loadExpenses() {
+  const exps = MAQOS.get(MAQOS.KEYS.EXPENSES).reverse();
+  let totalExps = 0;
+
+  document.getElementById('expenses-body').innerHTML = exps.map(e => {
+    totalExps += getEffectiveAmount(Number(e.amount), e.currency);
+    return `
+    <tr>
+      <td><span class="badge badge-${e.status.replace(' ', '')}">${e.status}</span></td>
+      <td style="color:var(--text)"><b>${e.name || e.expenseName || '—'}</b></td>
+      <td style="color:var(--danger)">${MAQOS.formatCurrency(e.amount, e.currency)}</td>
+      <td>${MAQOS.formatDate(e.date)}</td>
+      <td><span class="badge badge-muted">${e.category || '—'}</span></td>
+      <td><b style="color:var(--text2)">${e.vendor || '—'}</b></td>
+      <td><button class="btn btn-danger" style="padding:2px 6px;font-size:9px;" onclick="MAQOS.remove(MAQOS.KEYS.EXPENSES,'${e.id}');loadExpenses();">✕</button></td>
+    </tr>
+  `}).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No expenses</td></tr>';
+
+  document.getElementById('expenses-total-footer').textContent = MAQOS.formatCurrency(totalExps, 'PKR');
+  
+  // Update vendor dropdown
+  const vendors = MAQOS.get(MAQOS.KEYS.VENDORS);
+  document.getElementById('vendor-list').innerHTML = vendors.map(v => `<option value="${v.name}">`).join('');
+}
+
+function logExpense() {
+  const name = document.getElementById('exp-name').value;
+  const amount = document.getElementById('exp-amount').value;
+  if (!name || !amount) return MAQOS.toast('Add name and amount', 'warning');
+  const date = document.getElementById('exp-date').value;
+  const vendor = document.getElementById('exp-vendor').value;
+
+  MAQOS.add(MAQOS.KEYS.EXPENSES, {
+    name, vendor,
+    amount: Number(amount),
+    currency: document.getElementById('exp-curr').value,
+    status: document.getElementById('exp-status').value,
+    category: document.getElementById('exp-cat').value,
+    date, month: date.slice(0, 7),
+    receiptUrl: document.getElementById('exp-receipt').value
+  });
+  
+  // Auto-add vendor if missing
+  if(vendor && !MAQOS.get(MAQOS.KEYS.VENDORS).some(v => v.name === vendor)) {
+      MAQOS.add(MAQOS.KEYS.VENDORS, { name: vendor, email: '', phone: '' });
+  }
+
+  MAQOS.toast('Expense added');
+  document.getElementById('expense-form').style.display = 'none';
+  document.getElementById('exp-name').value = '';
+  document.getElementById('exp-amount').value = '';
+  loadExpenses();
+}
+
+// ── DIRECTORY ──
+function loadDirectory() {
+    const clients = MAQOS.get(MAQOS.KEYS.CLIENTS);
+    const vendors = MAQOS.get(MAQOS.KEYS.VENDORS);
+    const incomes = MAQOS.get(MAQOS.KEYS.FINANCES);
+    const expenses = MAQOS.get(MAQOS.KEYS.EXPENSES);
+
+    document.getElementById('clients-body').innerHTML = clients.map(c => {
+        const cIncs = incomes.filter(i => i.client === c.name);
+        const tInc = cIncs.reduce((acc, i) => acc + getEffectiveAmount(Number(i.amount), i.currency), 0);
+        return `<tr>
+            <td><b style="color:var(--text)">${c.name}</b></td>
+            <td>${c.email || '—'}<br><span style="font-size:10px;color:var(--muted)">${c.phone || ''}</span></td>
+            <td style="color:var(--accent)">${MAQOS.formatCurrency(tInc, 'PKR')}</td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('vendors-body').innerHTML = vendors.map(v => {
+        const vExps = expenses.filter(e => e.vendor === v.name);
+        const tExp = vExps.reduce((acc, e) => acc + getEffectiveAmount(Number(e.amount), e.currency), 0);
+        return `<tr>
+            <td><b style="color:var(--text)">${v.name}</b></td>
+            <td>${v.email || '—'}<br><span style="font-size:10px;color:var(--muted)">${v.phone || ''}</span></td>
+            <td style="color:var(--danger)">${MAQOS.formatCurrency(tExp, 'PKR')}</td>
+        </tr>`;
+    }).join('');
+}
+
+function saveClient() {
+    const name = document.getElementById('cli-name').value;
+    if(!name) return MAQOS.toast('Name required', 'warning');
+    MAQOS.add(MAQOS.KEYS.CLIENTS, { 
+        name, 
+        email: document.getElementById('cli-email').value, 
+        phone: document.getElementById('cli-phone').value 
+    });
+    MAQOS.toast('Client Added');
+    toggleForm('client-form');
+    loadDirectory();
+}
+
+function saveVendor() {
+    const name = document.getElementById('ven-name').value;
+    if(!name) return MAQOS.toast('Name required', 'warning');
+    MAQOS.add(MAQOS.KEYS.VENDORS, { 
+        name, 
+        email: document.getElementById('ven-email').value, 
+        phone: document.getElementById('ven-phone').value 
+    });
+    MAQOS.toast('Vendor Added');
+    toggleForm('vendor-form');
+    loadDirectory();
+}
+
+// ── BUDGET CALC / SIMULATOR (Existing Logic) ──
+function calcBudget() {
+  const g = +document.getElementById('bc-garm').value;
+  const s = +document.getElementById('bc-stills').value;
+  const v = +document.getElementById('bc-vids').value;
+  const type = document.getElementById('bc-type').value;
+  const market = document.getElementById('bc-market').value;
+  document.getElementById('bc-garm-lbl').textContent = g;
+  document.getElementById('bc-stills-lbl').textContent = s;
+  document.getElementById('bc-vids-lbl').textContent = v;
+  const sRate = type==='trial'?5000:7000, vRate = type==='trial'?10000:14000;
+  const total = g * ((s * sRate) + (v * vRate));
+  const isUSD = market === 'usd';
+  const fmt = isUSD ? '$'+Math.round(total/280).toLocaleString() : MAQOS.formatCurrency(total,'PKR');
+  const margin = Math.round((1 - 0.3) * 100);
+  let timeline;
+  if (g<=3) timeline='5-7 days'; else if (g<=10) timeline='7-10 days'; else if (g<=20) timeline='10-14 days'; else timeline='14-18 days';
+  document.getElementById('bc-result').innerHTML = `
+    <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Recommended Quote</div>
+    <div class="budget-result-val">${fmt}</div>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted);line-height:2;">
+      ${g} garments × ${s} stills × ${isUSD?'$'+Math.round(sRate/280):MAQOS.formatCurrency(sRate,'PKR')} = ${isUSD?'$'+Math.round(g*s*sRate/280).toLocaleString():MAQOS.formatCurrency(g*s*sRate,'PKR')}<br>
+      ${v>0?g+' garments × '+v+' videos × '+(isUSD?'$'+Math.round(vRate/280):MAQOS.formatCurrency(vRate,'PKR'))+' = '+(isUSD?'$'+Math.round(g*v*vRate/280).toLocaleString():MAQOS.formatCurrency(g*v*vRate,'PKR'))+'<br>':''}
+      Est. margin: ~${margin}%<br>
+      Timeline: <strong style="color:var(--blue)">${timeline}</strong><br>
+      Type: <span class="badge badge-${type==='trial'?'blue':'gold'}">${type}</span>
+    </div>`;
+}
+
+function updateRevSim() {
+  const ret=+document.getElementById('sl-rs-ret').value, rv=+document.getElementById('sl-rs-retval').value;
+  const c=+document.getElementById('sl-rs-camp').value, cv=+document.getElementById('sl-rs-campval').value;
+  const gj=+document.getElementById('sl-rs-garm').value, gv=+document.getElementById('sl-rs-garmval').value;
+  document.getElementById('rs-ret').textContent=ret; document.getElementById('rs-retval').textContent=rv;
+  document.getElementById('rs-camp').textContent=c; document.getElementById('rs-campval').textContent=cv;
+  document.getElementById('rs-garm').textContent=gj; document.getElementById('rs-garmval').textContent=gv;
+  const rt=ret*rv*1000, ct=c*cv*1000, gt=gj*gv*1000, total=rt+ct+gt;
+  document.getElementById('rs-total').textContent = MAQOS.formatCurrency(total, 'PKR');
+  document.getElementById('rs-breakdown').innerHTML = `
+    <div style="font-size:12px;line-height:2.2;color:var(--muted);">
+      <span style="color:var(--green)">Retainers:</span> ${ret} × ₨${(rv*1000).toLocaleString()} = <strong style="color:var(--green)">${MAQOS.formatCurrency(rt,'PKR')}</strong><br>
+      <span style="color:var(--accent)">Campaigns:</span> ${c} × ₨${(cv*1000).toLocaleString()} = <strong style="color:var(--accent)">${MAQOS.formatCurrency(ct,'PKR')}</strong><br>
+      <span style="color:var(--blue)">Jobs:</span> ${gj} × ₨${(gv*1000).toLocaleString()} = <strong style="color:var(--blue)">${MAQOS.formatCurrency(gt,'PKR')}</strong>
+    </div>`;
+  const v = document.getElementById('rs-verdict');
+  if (total>=1000000) v.innerHTML=`<strong style="color:var(--green)">✓ TARGET HIT: ${MAQOS.formatCurrency(total,'PKR')}/month</strong>`;
+  else { const gap=1000000-total; v.innerHTML=`<strong style="color:var(--danger)">Gap: ${MAQOS.formatCurrency(gap,'PKR')}</strong> — need ~${Math.ceil(gap/150000)} more campaign(s)`; }
+}
+
+// ── INIT ──
+loadDashboard();
+loadIncomes();
+loadExpenses();
+loadDirectory();
+calcBudget();
+updateRevSim();
+</script>
+</body>
+</html>
