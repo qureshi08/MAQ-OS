@@ -1,0 +1,184 @@
+/* ═══════════════════════════════════════════════
+   MAQ OS — AI Assistant UI (MAQ Chat)
+   Premium Glassmorphism + Gold Accents
+   ═══════════════════════════════════════════════ */
+
+:root {
+    --chat-bg: rgba(10, 10, 10, 0.95);
+    --user-msg: rgba(212, 175, 55, 0.1);
+    --ai-msg: rgba(255, 255, 255, 0.03);
+}
+
+/* Floating Icon */
+.maq-chat-trigger {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 65px;
+    height: 65px;
+    background: var(--bg-dark);
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 25px rgba(212, 175, 55, 0.3);
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
+}
+
+.maq-chat-trigger:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.5);
+}
+
+.maq-chat-trigger svg {
+    width: 32px;
+    height: 32px;
+    fill: var(--gold);
+}
+
+/* Chat Widget Window */
+.maq-chat-widget {
+    position: fixed;
+    bottom: 110px;
+    right: 30px;
+    width: 380px;
+    height: 600px;
+    max-height: 80vh;
+    background: var(--chat-bg);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 1001;
+    transform: translateY(20px) scale(0.95);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 20px 80px rgba(0, 0, 0, 0.8);
+}
+
+.maq-chat-widget.active {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: all;
+}
+
+/* Header */
+.maq-chat-header {
+    padding: 20px;
+    background: rgba(212, 175, 55, 0.05);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.maq-chat-header h3 {
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.maq-chat-header .status-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--green);
+    display: inline-block;
+    margin-right: 8px;
+}
+
+/* Messages Area */
+.maq-chat-history {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.msg {
+    max-width: 85%;
+    padding: 12px 16px;
+    border-radius: 15px;
+    word-wrap: break-word;
+}
+
+.msg.user {
+    align-self: flex-end;
+    background: var(--user-msg);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    color: var(--text-light);
+    border-bottom-right-radius: 4px;
+}
+
+.msg.ai {
+    align-self: flex-start;
+    background: var(--ai-msg);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.8);
+    border-bottom-left-radius: 4px;
+}
+
+/* Input Area */
+.maq-chat-input-container {
+    padding: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    gap: 10px;
+}
+
+.maq-chat-input {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 12px 15px;
+    border-radius: 10px;
+    color: white;
+    font-family: inherit;
+    outline: none;
+    transition: border 0.3s;
+}
+
+.maq-chat-input:focus {
+    border-color: var(--gold);
+}
+
+.maq-chat-send {
+    background: var(--gold);
+    color: black;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.maq-chat-send:active {
+    transform: scale(0.95);
+}
+
+/* Mobile Adjustments */
+@media (max-width: 480px) {
+    .maq-chat-widget {
+        width: calc(100% - 40px);
+        right: 20px;
+        left: 20px;
+        bottom: 100px;
+    }
+}

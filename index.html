@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MAQ OS — Command Center</title>
 <link rel="stylesheet" href="css/maq-os.css">
+<link rel="stylesheet" href="css/maq-chat.css">
 <style>
   .hub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 8px; }
   .hub-card {
@@ -233,9 +234,9 @@
     <div class="info-box">
       <div class="info-box-title">Data Storage</div>
       <ul>
-        <li>All data stored locally in browser (localStorage)</li>
-        <li>Export to JSON or CSV anytime</li>
-        <li>No server, no login, no monthly fee</li>
+        <li>Cloud Synced (Supabase Persistent PostgreSQL)</li>
+        <li>Real-time multi-device synchronization</li>
+        <li>Encrypted & Secure Service Access</li>
         <li>Agent files in /agents/ folder</li>
         <li>Prompts saved in /prompts/ folder</li>
       </ul>
@@ -245,6 +246,7 @@
 </div>
 
 <script src="js/maq-os.js"></script>
+<script src="js/maq-chat.js"></script>
 <script>
 function updateDashboard() {
   // Revenue stats
