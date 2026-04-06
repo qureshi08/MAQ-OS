@@ -1,138 +1,161 @@
 /* ═══════════════════════════════════════════════
-   MAQ OS — AI Assistant Logic (MAQ Chat)
-   Gemini 1.5 Flash + Supabase Context Bridge
+   MAQ AGENT — THE SOUL & BRAIN (V1.0)
+   Real-time CRM & Finance Agent (Gemini Powered)
    ═══════════════════════════════════════════════ */
 
-const MAQChat = {
+const MAQ_AGENT = {
     // ── CONFIG ──
-    API_ENDPOINT: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent",
-    GEMINI_KEY: "AIzaSyBXcCVv2PtTqQ1Ndjc81DWzWxwntxI0bY0",
-    
-    // ── INITIALIZE UI ──
-    init() {
-        // Inject HTML Widget if not present
-        if (!document.querySelector('.maq-chat-widget')) {
-            const html = `
-                <div class="maq-chat-trigger" onclick="MAQChat.toggle()">
-                    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12c0 1.54.36 2.98.97 4.29L1 23l6.71-1.97C9.02 21.64 10.46 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18c-1.47 0-2.84-.4-4-1.09l-.29-.17-4.13 1.21 1.25-4.08-.18-.3c-.76-1.27-1.15-2.74-1.15-4.27 0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z"/></svg>
+    CONFIG: {
+        API_KEY: "AIzaSyBXcCVv2PtTqQ1Ndjc81DWzWxwntxI0bY0",
+        MODEL: "gemini-1.5-flash",
+        SYSTEM_PROMPT: `You are the MAQ OS Master Brain. You represent Myran (AI Agency) and MAQ.ai (Influencer IP).
+        Goal: Reach ₨ 400,000/month (₨ 48L/year).
+        Your Job: Creative Director, Sales Closer, Producer, & Data Analyst.
+        Attributes: Cinematic, high-end editorial, Pakistani-rooted but global. Zero cringe. High execution. No fluff.
+        Access: You have direct tools to READ and UPDATE the business database (Leads, Finances, Expenses).
+        Never mention you are an AI unless asked about your tech stack.`
+    },
+
+    // ── TOOLS (Function Calling) ──
+    TOOLS: [
+        {
+            name: "getBusinessOverview",
+            description: "Get total revenue, expenses, and gap to the ₨ 4L monthly goal.",
+            parameters: { type: "OBJECT", properties: {} }
+        },
+        {
+            name: "updateLeadStatus",
+            description: "Change the status of a lead in the pipeline.",
+            parameters: {
+                type: "OBJECT",
+                properties: {
+                    leadId: { type: "STRING", description: "The ID of the lead" },
+                    newStatus: { type: "STRING", description: "Status: 'replied', 'negotiating', 'closed-won', etc." }
+                },
+                required: ["leadId", "newStatus"]
+            }
+        },
+        {
+            name: "getRecentLeads",
+            description: "Get the latest 5 leads from the pipeline.",
+            parameters: { type: "OBJECT", properties: {} }
+        }
+    ],
+
+    async initUI() {
+        const chatHTML = `
+            <div id="maq-chat-widget">
+                <div id="maq-chat-bubble" onclick="MAQ_AGENT.toggleChat()">
+                    <i class="ri-radar-line"></i>
                 </div>
-                <div class="maq-chat-widget">
-                    <div class="maq-chat-header">
-                        <h3><span class="status-dot"></span>MAQ SYSTEM — ACTIVE</h3>
+                <div id="maq-chat-window" class="hidden">
+                    <div id="maq-chat-header">
+                        <div class="logo">MAQ AGENT</div>
+                        <div class="close" onclick="MAQ_AGENT.toggleChat()">×</div>
                     </div>
-                    <div class="maq-chat-history" id="chat-hist">
-                        <div class="msg ai">SYSTEM ONLINE. Greetings, Anas. I am your Chief Executive Agent. How shall we dominate today?</div>
+                    <div id="maq-chat-messages">
+                        <div class="msg system">Awaiting your command, Anas.</div>
                     </div>
-                    <div class="maq-chat-input-container">
-                        <input type="text" class="maq-chat-input" id="chat-in" placeholder="Ask anything..." onkeydown="if(event.key==='Enter') MAQChat.send()">
-                        <button class="maq-chat-send" onclick="MAQChat.send()">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-                        </button>
+                    <div id="maq-chat-input-area">
+                        <input type="text" id="maq-ai-input" placeholder="Type command..." 
+                               onkeydown="if(event.key==='Enter') MAQ_AGENT.sendMessage()">
+                        <button onclick="MAQ_AGENT.sendMessage()"><i class="ri-send-plane-fill"></i></button>
                     </div>
                 </div>
-            `;
-            document.body.insertAdjacentHTML('beforeend', html);
-        }
-    },
-
-    toggle() {
-        document.querySelector('.maq-chat-widget').classList.toggle('active');
-        if (!this.GEMINI_KEY) this.toast("Please set your Gemini API Key first.", "warning");
-    },
-
-    setKey() {
-        const key = prompt("Enter your Gemini API Key:", this.GEMINI_KEY);
-        if (key) {
-            this.GEMINI_KEY = key;
-            localStorage.setItem('maqos_gemini_key', key);
-            this.toast("API Key Secured", "success");
-        }
-    },
-
-    async send() {
-        const input = document.getElementById('chat-in');
-        const text = input.value.trim();
-        if (!text || !this.GEMINI_KEY) return;
-
-        // Display User Msg
-        this.appendMsg(text, 'user');
-        input.value = "";
-
-        // Build Context-Rich Prompt
-        const systemPrompt = await this.getFullBrainContext();
-        
-        try {
-            const response = await fetch(`${this.API_ENDPOINT}?key=${this.GEMINI_KEY}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    contents: [{
-                        parts: [
-                            { text: systemPrompt },
-                            { text: `Anas says: ${text}` }
-                        ]
-                    }],
-                    generationConfig: {
-                        temperature: 0.7,
-                        maxOutputTokens: 500,
-                        topP: 0.8,
-                        topK: 40
-                    }
-                })
-            });
-
-            const data = await response.json();
-            const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text || "Communication error with Core. Check API Key.";
-            this.appendMsg(aiResponse, 'ai');
-
-        } catch (e) {
-            this.appendMsg("Network interference detected. Ensure your API key is valid.", 'ai');
-            console.error(e);
-        }
-    },
-
-    appendMsg(text, sender) {
-        const hist = document.getElementById('chat-hist');
-        const div = document.createElement('div');
-        div.className = `msg ${sender}`;
-        div.textContent = text;
-        hist.appendChild(div);
-        hist.scrollTop = hist.scrollHeight;
-    },
-
-    async getFullBrainContext() {
-        // Fetch Real-time data from dashboard
-        const stats = MAQOS.getRevenueStats();
-        const pipeline = MAQOS.getPipelineStats();
-        
-        // Fetch the Master Strategy (The Soul)
-        let masterSoul = "";
-        try {
-            const res = await fetch('/GEMINI.md');
-            masterSoul = await res.text();
-        } catch (e) { console.warn("Soul file not found, using baseline."); }
-
-        return `
-            YOU ARE THE MASTER BRAIN OF MAQ OS. 
-            YOUR IDENTITY & STRATEGY (LOCKED):
-            ${masterSoul || "Founder of Myran Agency."}
-
-            CURRENT LIVE BUSINESS DATA (SYNCED FROM SUPABASE):
-            - Revenue This Month: ${MAQOS.formatCurrency(stats.effectiveTotal)}
-            - Revenue Gap to ₨ 4L: ${MAQOS.formatCurrency(stats.gap)}
-            - Active Leads in Pipeline: ${pipeline.total}
-            - Latest Leads: ${JSON.stringify(pipeline.leads.slice(-3).map(l => l.name + ' [' + l.status + ']'))}
-
-            YOUR MISSION:
-            Respond to Anas as his creative director and business operator. 
-            Be authoritative, cinematic, and execution-focused. 
-            Keep it brief unless he asks for a detailed script or proposal. 
-            No preamble. No fluff. 
+            </div>
+            <style>
+                #maq-chat-widget { position: fixed; bottom: 30px; right: 30px; z-index: 10000; font-family: 'Inter', sans-serif; }
+                #maq-chat-bubble { width: 60px; height: 60px; border-radius: 50%; background: #000; border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 20px rgba(188,143,103,0.3); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+                #maq-chat-bubble:hover { transform: scale(1.1) rotate(5deg); }
+                #maq-chat-bubble i { color: var(--gold); font-size: 28px; }
+                #maq-chat-window { position: absolute; bottom: 80px; right: 0; width: 380px; height: 500px; background: rgba(10,10,10,0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 15px; display: flex; flex-direction: column; backdrop-filter: blur(20px); box-shadow: 0 20px 40px rgba(0,0,0,0.5); border-bottom: 2px solid var(--gold); overflow: hidden; transition: 0.3s; }
+                #maq-chat-window.hidden { opacity: 0; pointer-events: none; transform: translateY(20px); }
+                #maq-chat-header { padding: 15px 20px; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; }
+                #maq-chat-header .logo { font-size: 12px; font-weight: 800; color: var(--gold); letter-spacing: 2px; }
+                #maq-chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; scrollbar-width: none; }
+                .msg { font-size: 13px; line-height: 1.6; max-width: 85%; padding: 10px 14px; border-radius: 10px; }
+                .msg.system { background: rgba(255,255,255,0.05); color: #888; align-self: center; border-radius: 5px; font-size: 11px; }
+                .msg.user { background: var(--gold); color: #000; align-self: flex-end; font-weight: 500; }
+                .msg.ai { background: rgba(255,255,255,0.08); color: #eee; align-self: flex-start; border-left: 2px solid var(--gold); }
+                #maq-chat-input-area { padding: 15px; display: flex; gap: 10px; background: rgba(0,0,0,0.3); }
+                #maq-ai-input { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 10px 15px; border-radius: 8px; font-size: 13px; outline: none; }
+                #maq-ai-input:focus { border-color: var(--gold); }
+                #maq-chat-input-area button { background: none; border: none; color: var(--gold); cursor: pointer; font-size: 20px; }
+            </style>
         `;
+        document.body.insertAdjacentHTML('beforeend', chatHTML);
     },
 
-    toast(msg, type) { if (MAQOS.toast) MAQOS.toast(msg, type); }
+    toggleChat() {
+        document.getElementById('maq-chat-window').classList.toggle('hidden');
+    },
+
+    async sendMessage() {
+        const input = document.getElementById('maq-ai-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        this.appendMessage('user', text);
+        input.value = '';
+
+        try {
+            const response = await this.callGemini(text);
+            this.appendMessage('ai', response);
+        } catch (e) {
+            this.appendMessage('system', 'Error: ' + e.message);
+        }
+    },
+
+    appendMessage(type, text) {
+        const container = document.getElementById('maq-chat-messages');
+        const msg = document.createElement('div');
+        msg.className = `msg ${type}`;
+        msg.textContent = text;
+        container.appendChild(msg);
+        container.scrollTop = container.scrollHeight;
+    },
+
+    async callGemini(prompt) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.CONFIG.MODEL}:generateContent?key=${this.CONFIG.API_KEY}`;
+        
+        const payload = {
+            contents: [{ parts: [{ text: prompt }] }],
+            systemInstruction: { parts: [{ text: this.CONFIG.SYSTEM_PROMPT }] },
+            tools: [{ function_declarations: this.TOOLS }]
+        };
+
+        const res = await fetch(url, { method: 'POST', body: JSON.stringify(payload) });
+        const json = await res.json();
+        
+        const part = json.candidates[0].content.parts[0];
+
+        // Handle Tool Calls (The Agent Part)
+        if (part.functionCall) {
+            const call = part.functionCall;
+            const result = await this.executeTool(call.name, call.args);
+            // Return tool feedback
+            return `[Action Taken] ${call.name}: ${JSON.stringify(result)}. \n\nCommand executed successfully, Anas.`;
+        }
+
+        return part.text;
+    },
+
+    async executeTool(name, args) {
+        if (name === "getBusinessOverview") {
+            const stats = MAQOS.getRevenueStats();
+            return { revenue: stats.effectiveTotal, gap: stats.gap, target: stats.goalPKR };
+        }
+        if (name === "getRecentLeads") {
+            const leads = MAQOS.get('leads').slice(-5);
+            return leads.map(l => ({ name: l.name, status: l.status, budget: l.budgetSignal }));
+        }
+        if (name === "updateLeadStatus") {
+            await MAQOS.update('leads', args.leadId, { status: args.newStatus });
+            return { success: true, updatedLead: args.leadId };
+        }
+        return { error: "Tool not found" };
+    }
 };
 
-// Auto-Init
-setTimeout(() => MAQChat.init(), 1000);
+// Start the Agent UI
+MAQ_AGENT.initUI();
