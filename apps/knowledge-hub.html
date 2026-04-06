@@ -78,7 +78,7 @@
 <!-- ═══ AGENTS ═══ -->
 <div class="tab-pane" id="tab-agents">
   <div class="section-title">AGENT SYSTEM</div>
-  <div class="section-sub">All 9 agents — click to view instructions</div>
+  <div class="section-sub">All 10 agents — click to view instructions</div>
   <div class="grid-2">
     <div>
       <div class="agent-card" onclick="viewAgent('myran-closer')"><div class="ag-name">MYRAN-CLOSER</div><div class="ag-desc">Sales & outreach DMs, objection handling, proposals, follow-ups</div></div>
@@ -90,6 +90,7 @@
       <div class="agent-card" onclick="viewAgent('biz-ops')"><div class="ag-name">BIZ-OPS</div><div class="ag-desc">Pipeline tracking, revenue, budgets, follow-ups, weekly reports</div></div>
       <div class="agent-card" onclick="viewAgent('knowledge-builder')"><div class="ag-name">KNOWLEDGE-BUILDER</div><div class="ag-desc">Reading notes → business actions, insight application</div></div>
       <div class="agent-card" onclick="viewAgent('skill-updater')"><div class="ag-name">SKILL-UPDATER</div><div class="ag-desc">System maintenance, agent improvement, new agent creation</div></div>
+      <div class="agent-card" onclick="viewAgent('seedance-director')"><div class="ag-name">SEEDANCE-DIRECTOR</div><div class="ag-desc">Video prompt architecture, scene direction, dual-prompt JSON (EN+ZH)</div></div>
     </div>
     <div>
       <div class="card-label" style="margin-bottom:8px;">AGENT VIEWER</div>
@@ -145,6 +146,7 @@ const agentDescriptions = {
   'biz-ops': 'AGENT: biz-ops\nBusiness operations manager.\n\nTRACKS: Pipeline (leads by status), Finances (revenue vs ₨1M goal), Budget estimates, Follow-up reminders.\n\nALWAYS SHOWS: Revenue this month, Goal gap, Retainer MRR, Follow-ups due.',
   'knowledge-builder': 'AGENT: knowledge-builder\nTurns reading into action.\n\n1. Identify area (sales/positioning/content/pricing/ops)\n2. Insight in one sentence\n3. How it changes Myran this week\n4. One action TODAY\n5. Log it\n\nNever end without a specific action.',
   'skill-updater': 'AGENT: skill-updater\nSystem maintenance and evolution.\n\nImprove agents, create new ones, run system audits.\nWhen creating: one job per agent. If more than one → split.\nLog all changes to changelog.',
+  'seedance-director': 'SKILL: seedance-director\nSeedance 2.0 video prompt director.\n\nOUTPUT: Structured JSON array with two objects (EN prompt and ZH prompt).\nHandles action, general, and dialogue scenes.\n\nRULES: No age-blind characters, double contrast on every cut, causally motivated inserts, native ZH cinematic rewrite (not translation).',
 };
 
 function viewAgent(name) {

@@ -478,6 +478,11 @@ function generatePrompts() {
   // Kling prompt
   const klingPrompt = `${cam.toLowerCase()} camera movement. ${beat2 || scene} Subtle, realistic motion. ${time.toLowerCase()} atmosphere. ${color}. Cinematic pace, no exaggerated AI motion.`;
 
+  // Seedance 2.0 Dual Prompt (Simplified for JS generation, real power is in the seedance-director agent)
+  const seedanceEN = `Style & Mood: ${color}, ${time} lighting. ${cam} focus. Dynamic Description: ${cam} shot — ${scene}. Static Description: ${setting}, atmospheric details.`;
+  const seedanceZH = `风格与氛围：${color}，${time}光影。${cam}视角。动态描述：${cam}镜头——${scene}。静态描述：${setting}，环境细节。`;
+  const seedancePrompt = JSON.stringify([{lang:"en", prompt:seedanceEN}, {lang:"zh", prompt:seedanceZH}]);
+
   const output = document.getElementById('prompts-output');
   output.innerHTML = `
     <div class="prompt-output" style="margin-bottom:14px;">
@@ -500,7 +505,12 @@ Reference Slots:
 ${klingPrompt}
       <button class="copy-btn" onclick="MAQOS.copy(\`${klingPrompt.replace(/`/g,"'")}\`)">Copy</button>
     </div>
-    <div class="note-box"><strong>Production Order:</strong> 1) Generate start frame in Nano Banana Pro → 2) Use as input in Cinema Studio 2.5 with 3 reference slots → 3) Use Kling for additional motion if needed → 4) Edit in CapCut/DaVinci</div>
+    <div class="prompt-output" style="margin-bottom:14px;">
+      <span class="prompt-label">SEEDANCE 2.0 — DUAL PROMPT (JSON)</span>
+${seedancePrompt}
+      <button class="copy-btn" onclick="MAQOS.copy(\`${seedancePrompt.replace(/`/g,"'")}\`)">Copy</button>
+    </div>
+    <div class="note-box"><strong>Production Order:</strong> 1) Generate start frame in Nano Banana Pro → 2) Use as input in Cinema Studio 2.5 with 3 reference slots → 3) Use Kling or Seedance for motion → 4) Edit in CapCut/DaVinci</div>
   `;
 
   // Store for summary

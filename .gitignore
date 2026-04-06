@@ -1,0 +1,28 @@
+# System Files
+.DS_Store
+Thumbs.db
+node_modules/
+.vscode/
+
+# Media Files (Ignore Images and Videos)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.mp4
+*.mov
+*.webm
+*.avi
+*.m4v
+
+# Folders containing media
+content-bank/
+myran-studio/
+assets/images/
+assets/videos/
+
+# Env & Sensitive
+.env
+*.log

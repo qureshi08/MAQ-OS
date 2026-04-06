@@ -94,11 +94,11 @@
 
   <!-- ── Overview Stats ── -->
   <div class="stats-bar" id="stats-bar">
-    <div class="stat-card"><div class="stat-value green" id="stat-revenue">₨ 0</div><div class="stat-label">Revenue This Month</div></div>
-    <div class="stat-card"><div class="stat-value danger" id="stat-gap">₨ 10L</div><div class="stat-label">Gap to ₨1M Goal</div></div>
-    <div class="stat-card"><div class="stat-value blue" id="stat-leads">0</div><div class="stat-label">Active Leads</div></div>
-    <div class="stat-card"><div class="stat-value" id="stat-followups">0</div><div class="stat-label">Follow-ups Due</div></div>
-    <div class="stat-card"><div class="stat-value green" id="stat-content">0</div><div class="stat-label">Content Published</div></div>
+    <div class="stat-card"><div class="stat-value green" id="stat-revenue">₨ 20,000</div><div class="stat-label">Revenue This Month</div></div>
+    <div class="stat-card"><div class="stat-value danger" id="stat-gap">₨ 3.8L</div><div class="stat-label">Gap to ₨4L Goal</div></div>
+    <div class="stat-card"><div class="stat-value blue" id="stat-leads">3</div><div class="stat-label">Active Leads</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-followups">2</div><div class="stat-label">Follow-ups Due</div></div>
+    <div class="stat-card"><div class="stat-value green" id="stat-content">1</div><div class="stat-label">Content Published</div></div>
   </div>
 
   <!-- ── Alerts ── -->
@@ -215,6 +215,7 @@
         <li>biz-ops — Pipeline & finance tracking</li>
         <li>knowledge-builder — Reading → action</li>
         <li>skill-updater — System maintenance</li>
+        <li>seedance-director — Video prompt architecture</li>
       </ul>
     </div>
     <div class="info-box">
@@ -223,6 +224,7 @@
         <li>Nano Banana Pro → Start frame generation</li>
         <li>Higgsfield Cinema Studio 2.5 → Video (3 ref slots)</li>
         <li>Kling 3.0 → Motion & camera moves</li>
+        <li>Seedance 2.0 → Cinematic video prompts</li>
         <li>ElevenLabs → Voice generation</li>
         <li>HeyGen → Face animation</li>
         <li>CapCut / DaVinci → Final editing</li>
@@ -277,9 +279,9 @@ function updateDashboard() {
 
   // Revenue gap alert
   if (rev.gap > 0) {
-    const needed = Math.ceil(rev.gap / 150000);
+    const needed = Math.ceil(rev.gap / 25000); // 25k is an average package or retainer
     alertsHTML += `<div class="alert-item info">
-      <span class="alert-text">📊 Gap to ₨1M: <strong>${gapText}</strong> — need ~${needed} more campaign${needed>1?'s':''} this month</span>
+      <span class="alert-text">📊 Gap to ₨4L: <strong>${gapText}</strong> — need ~${needed} more job${needed>1?'s':''} this month</span>
       <span class="alert-action" onclick="window.open('apps/finance-tracker.html','_self')">Track →</span>
     </div>`;
   }

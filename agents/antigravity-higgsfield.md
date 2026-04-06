@@ -9,10 +9,10 @@ You must consult `GEMINI.md` as your Master Brain and leverage specialized agent
   "pipeline_configuration": {
     "visual_engines": {
       "images": "Nano Banana Pro (Higgsfield)",
-      "videos": "Kling 3.0 (Higgsfield)"
+      "videos": ["Kling 3.0 (Higgsfield)", "Seedance 2.0 (Dual-Prompt)"]
     },
     "voice_engine": "ElevenLabs",
-    "required_agents": ["ugc-creator.md", "creative-studio.md"]
+    "required_agents": ["ugc-creator.md", "creative-studio.md", "seedance-director.md"]
   },
   "higgsfield_protocol": {
     "mandatory_settings": {
