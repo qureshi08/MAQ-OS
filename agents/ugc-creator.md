@@ -26,15 +26,18 @@ All configuration and constraints are defined in JSON blocks below. You must enf
   "realism_engine": {
     "mandatory_anchors": [
       "1. Skin pores: visible on forehead, nose, cheeks. Never smooth or airbrushed.",
-      "2. Stray hairs: baby hairs at temples, flyaways catching backlight, imperfect part line.",
-      "3. Under-eye texture: slight shadows, fine lines, natural discoloration.",
-      "4. Uneven skin tone: redness on nose/cheeks, sun damage variation, visible veins.",
+      "2. Sweat/Sheen: oily sheen on forehead/nose bridge; micro-beads of sweat on brow in high-intensity scenes.",
+      "3. Stray hairs: individual beard hairs of varying lengths, baby hairs at temples, flyaways catching backlight.",
+      "4. Under-eye texture: slight shadows, fine lines, natural discoloration, puffy lower lids.",
+      "5. Uneven skin tone: blotchy redness on nose/cheeks, subtle sun damage, visible micro-veins.",
       "5. Fabric texture: visible weave, wrinkles where body bends, pilling on worn fabrics.",
       "6. Environmental noise: 3+ real objects (e.g. charger cable, water bottle, earbuds, hair tie).",
-      "7. Lighting imperfection: mixed color temps, window overexposure, wall color cast.",
+      "7. Motivated Lighting: 100% directional consistency; light must originate from visible or implied objects (monitor, TV, window).",
       "8. Camera artifacts: shadow noise, edge softness, chromatic aberration, slight motion blur.",
       "9. Nail detail: cuticles visible, chipped polish, natural ridges.",
-      "10. Jewelry physics: chains drape with gravity, earrings catch light unevenly."
+      "10. Jewelry physics: chains drape with gravity, earrings catch light unevenly.",
+      "11. Branding Integrity: all kit/shirt text (names/numbers) must use precise official typefaces with no hallucinations.",
+      "12. Wide-Shot Face Lock: for shots wider than 35mm, mandate high-resolution facial pass to prevent distance-blur."
     ]
   },
   "camera_profiles": {
